@@ -340,7 +340,7 @@ namespace MissionPlanner.Utilities
                 for (Control holder = control; holder != null; holder = holder.Parent)
                 {
                     var skinned = holder as MissionPlanner.Hairline.IHLSkinned;
-                    if (skinned != null && holder == control)
+                    if (skinned != null)
                     {
                         skinned.HairlineSkin();
                         return;

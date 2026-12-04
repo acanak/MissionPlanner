@@ -39,8 +39,24 @@ using MethodInvoker = System.Windows.Forms.MethodInvoker;
 
 namespace MissionPlanner.GCSViews
 {
-    public partial class FlightData : MyUserControl, IActivate, IDeactivate
+    public partial class FlightData : MyUserControl, IActivate, IDeactivate, MissionPlanner.Hairline.IHLSkinned
     {
+        /// <summary>
+        /// The panels, tabs and lists of this screen are shown in the hairline
+        /// look. The HUD, the map and the instruments keep their own drawing.
+        /// </summary>
+        public void HairlineSkin()
+        {
+            try
+            {
+                MissionPlanner.Hairline.HLSkin.Apply(this);
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex);
+            }
+        }
+
         public static FlightData instance;
         public static GMapOverlay kmlpolygons;
         public static HUD myhud;
@@ -5355,22 +5371,7 @@ namespace MissionPlanner.GCSViews
 
         void tabControl1_DrawItem(object sender, DrawItemEventArgs e)
         {
-            // Draw the background of the ListBox control for each item.
-            //e.DrawBackground();
-            // Define the default color of the brush as black.
-            Brush myBrush = Brushes.Black;
-
-            LinearGradientBrush linear = new LinearGradientBrush(e.Bounds, Color.FromArgb(0x94, 0xc1, 0x1f),
-                Color.FromArgb(0xcd, 0xe2, 0x96), LinearGradientMode.Vertical);
-
-            e.Graphics.FillRectangle(linear, e.Bounds);
-
-            // Draw the current item text based on the current Font
-            // and the custom brush settings.
-            e.Graphics.DrawString(((TabControl) sender).TabPages[e.Index].Text,
-                e.Font, myBrush, e.Bounds, StringFormat.GenericDefault);
-            // If the ListBox has focus, draw a focus rectangle around the selected item.
-            e.DrawFocusRectangle();
+            // the tabs are drawn with the rest of the hairline look
         }
 
         private void tabControl1_SelectedIndexChanged(object sender, EventArgs e)

@@ -75,7 +75,7 @@ namespace MissionPlanner.Hairline
         }
 
         private readonly List<Entry> entries = new List<Entry>();
-        private readonly Panel scroll = new Panel();
+        private readonly HLScrollPanel scroll = new HLScrollPanel();
         private readonly HLStack root = new HLStack();
         private readonly Bar header = new Bar();
         private readonly Bar footer = new Bar();
@@ -102,7 +102,7 @@ namespace MissionPlanner.Hairline
             footer.Resize += delegate { PlaceButtons(); };
 
             scroll.Dock = DockStyle.Fill;
-            scroll.AutoScroll = true;
+            scroll.Scrolled += delegate { root.Top = 16 - scroll.Offset; };
             scroll.BackColor = HL.Ground;
             scroll.Controls.Add(root);
             scroll.Resize += delegate { Relayout(); };
@@ -202,9 +202,10 @@ namespace MissionPlanner.Hairline
         /// <summary>Lays the page out again, after a part of it has changed its size</summary>
         protected void Relayout()
         {
-            int width = Math.Max(320, Math.Min(1400, scroll.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - 32));
+            int width = Math.Max(320, Math.Min(1400, scroll.ClientSize.Width - HLScrollPanel.Edge - 32));
             int height = root.Measure(width);
-            root.SetBounds(16 + scroll.AutoScrollPosition.X, 16 + scroll.AutoScrollPosition.Y, width, height + 16);
+            scroll.Extent(height + 48);
+            root.SetBounds(16, 16 - scroll.Offset, width, height + 16);
             root.Invalidate(true);
         }
 

@@ -41,6 +41,7 @@ namespace MissionPlanner.Hairline
             rows.BackColor = HL.Ground;
             rows.ForeColor = HL.Text;
             rows.Font = HL.Ui(9);
+            HLSkin.Dark(rows);
             foreach (string text in texts)
             {
                 rows.Items.Add(text);
@@ -388,6 +389,182 @@ namespace MissionPlanner.Hairline
             if (index >= 0 && index < target.Items.Count)
             {
                 target.SelectedIndex = index;
+                Invalidate();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Lies over a list box of an earlier page and is drawn in its place. The
+    /// list box stays where it is and stays shown, so the page which owns it
+    /// can go on hiding, moving and filling it; this follows what it does.
+    /// </summary>
+    public class HLComboCover : HLCombo
+    {
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ComboBox, HLComboCover> Covers =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<ComboBox, HLComboCover>();
+
+        private readonly ComboBox target;
+        private readonly List<Control> between = new List<Control>();
+        private Control home;
+
+        /// <summary>Covers a list box from which one of its entries is chosen; one in which text is typed is left</summary>
+        public static bool Cover(ComboBox target)
+        {
+            if (target == null || target.IsDisposed || target.DropDownStyle != ComboBoxStyle.DropDownList || target.Parent == null)
+            {
+                return false;
+            }
+            HLComboCover have;
+            if (Covers.TryGetValue(target, out have))
+            {
+                have.Settle();
+                return true;
+            }
+            Covers.Add(target, new HLComboCover(target));
+            return true;
+        }
+
+        private HLComboCover(ComboBox target)
+        {
+            this.target = target;
+            Radius = 5;
+            FaceSize = 8.5f;
+            target.TabStop = false;
+            target.SelectedIndexChanged += delegate { Invalidate(); };
+            target.TextChanged += delegate { Invalidate(); };
+            target.EnabledChanged += delegate { Place(); };
+            target.VisibleChanged += delegate { Place(); };
+            target.LocationChanged += delegate { Place(); };
+            target.SizeChanged += delegate { Place(); };
+            target.ParentChanged += delegate { Settle(); };
+            target.Disposed += delegate { Dispose(); };
+            Settle();
+        }
+
+        private void Moved(object sender, EventArgs e)
+        {
+            Place();
+        }
+
+        /// <summary>Finds the control to lie in: the nearest one above the list box which does not arrange what it holds</summary>
+        private void Settle()
+        {
+            if (IsDisposed)
+            {
+                return;
+            }
+            foreach (Control was in between)
+            {
+                was.LocationChanged -= Moved;
+                was.SizeChanged -= Moved;
+            }
+            between.Clear();
+            Control holder = target.IsDisposed ? null : target.Parent;
+            while (holder != null && (holder is TableLayoutPanel || holder is FlowLayoutPanel))
+            {
+                between.Add(holder);
+                holder = holder.Parent;
+            }
+            if (holder == null)
+            {
+                between.Clear();
+                home = null;
+                Visible = false;
+                return;
+            }
+            foreach (Control now in between)
+            {
+                now.LocationChanged += Moved;
+                now.SizeChanged += Moved;
+            }
+            home = holder;
+            if (Parent != holder)
+            {
+                holder.Controls.Add(this);
+            }
+            Place();
+        }
+
+        private void Place()
+        {
+            if (IsDisposed || home == null || target.IsDisposed || target.Parent == null)
+            {
+                return;
+            }
+            var at = target.Location;
+            for (Control up = target.Parent; up != null && up != home; up = up.Parent)
+            {
+                at.Offset(up.Location);
+            }
+            var bounds = new Rectangle(at, target.Size);
+            if (Bounds != bounds)
+            {
+                Bounds = bounds;
+            }
+            Available = target.Enabled;
+            if (Visible != target.Visible)
+            {
+                Visible = target.Visible;
+            }
+            if (Visible && home.Controls.GetChildIndex(this, false) != 0)
+            {
+                BringToFront();
+            }
+            Invalidate();
+        }
+
+        protected override string Shown
+        {
+            get { return target.SelectedItem != null ? target.GetItemText(target.SelectedItem) : target.Text; }
+        }
+
+        private void Raise(string handler)
+        {
+            try
+            {
+                var method = typeof(ComboBox).GetMethod(handler,
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                    null, new[] {typeof(EventArgs)}, null);
+                if (method != null)
+                {
+                    method.Invoke(target, new object[] {EventArgs.Empty});
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        protected override string[] Choices()
+        {
+            // a page may fill the list as it drops down: let it
+            Raise("OnDropDown");
+            var texts = new string[target.Items.Count];
+            for (int i = 0; i < texts.Length; i++)
+            {
+                texts[i] = target.GetItemText(target.Items[i]);
+            }
+            return texts;
+        }
+
+        protected override int Current
+        {
+            get { return target.SelectedIndex; }
+        }
+
+        protected override void Choose(int index)
+        {
+            if (index >= 0 && index < target.Items.Count)
+            {
+                bool differs = target.SelectedIndex != index;
+                target.SelectedIndex = index;
+                if (differs)
+                {
+                    // the page is told as it is when the choice is made with the list box itself
+                    Raise("OnSelectionChangeCommitted");
+                }
+                Raise("OnDropDownClosed");
                 Invalidate();
             }
         }

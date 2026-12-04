@@ -488,4 +488,115 @@ namespace MissionPlanner.Hairline
                 StringAlignment.Far, StringAlignment.Center);
         }
     }
+
+    /// <summary>
+    /// The part of a page which scrolls. It moves what it holds itself and
+    /// shows where the page stands with a thin line at its right edge, so no
+    /// scroll bar of the system is drawn.
+    /// </summary>
+    [MissionPlanner.Utilities.PreventTheming]
+    public class HLScrollPanel : Panel
+    {
+        private class Thumb : HLControl
+        {
+            public HLScrollPanel Owner;
+            private bool held;
+            private int grab;
+
+            private float Long
+            {
+                get { return Math.Max(30f, Height * (float) Owner.ClientSize.Height / Math.Max(1, Owner.total)); }
+            }
+
+            private float At
+            {
+                get { return Owner.Most == 0 ? 0 : (Height - Long) * Owner.Offset / (float) Owner.Most; }
+            }
+
+            protected override void Draw(Graphics g)
+            {
+                HL.Stroke(g, held ? HL.Text : HL.Mid, 3, Width / 2f, At + 3, Width / 2f, At + Long - 3);
+            }
+
+            protected override void OnMouseDown(MouseEventArgs e)
+            {
+                base.OnMouseDown(e);
+                if (e.Y < At || e.Y > At + Long)
+                {
+                    // a click beside the line moves it there
+                    Owner.ScrollTo((int) ((e.Y - Long / 2) / Math.Max(1f, Height - Long) * Owner.Most));
+                }
+                held = true;
+                grab = e.Y - (int) At;
+                Invalidate();
+            }
+
+            protected override void OnMouseMove(MouseEventArgs e)
+            {
+                base.OnMouseMove(e);
+                if (held)
+                {
+                    Owner.ScrollTo((int) ((e.Y - grab) / Math.Max(1f, Height - Long) * Owner.Most));
+                }
+            }
+
+            protected override void OnMouseUp(MouseEventArgs e)
+            {
+                base.OnMouseUp(e);
+                held = false;
+                Invalidate();
+            }
+        }
+
+        private readonly Thumb thumb = new Thumb();
+        private int total;
+        public int Offset;
+        public event EventHandler Scrolled;
+
+        /// <summary>The width kept free at the right edge for the line</summary>
+        public const int Edge = 12;
+
+        public HLScrollPanel()
+        {
+            BackColor = HL.Ground;
+            thumb.Owner = this;
+            thumb.Cursor = Cursors.Default;
+            Controls.Add(thumb);
+        }
+
+        private int Most
+        {
+            get { return Math.Max(0, total - ClientSize.Height); }
+        }
+
+        /// <summary>Tells the height of what is held, after it has been laid out</summary>
+        public void Extent(int height)
+        {
+            total = height;
+            Offset = Math.Max(0, Math.Min(Most, Offset));
+            thumb.SetBounds(ClientSize.Width - Edge, 0, Edge, ClientSize.Height);
+            thumb.Visible = Most > 0;
+            thumb.BringToFront();
+            thumb.Invalidate();
+        }
+
+        public void ScrollTo(int to)
+        {
+            to = Math.Max(0, Math.Min(Most, to));
+            if (to != Offset)
+            {
+                Offset = to;
+                thumb.Invalidate();
+                if (Scrolled != null)
+                {
+                    Scrolled(this, EventArgs.Empty);
+                }
+            }
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            ScrollTo(Offset - Math.Sign(e.Delta) * 96);
+        }
+    }
 }

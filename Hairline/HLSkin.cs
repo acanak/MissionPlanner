@@ -1,5 +1,8 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace MissionPlanner.Hairline
@@ -13,30 +16,66 @@ namespace MissionPlanner.Hairline
 
     /// <summary>
     /// The hairline look for the controls of a screen which has not been drawn
-    /// anew: ground, hairlines and the same type. It sets colours and borders
-    /// only; what the controls do is left alone.
+    /// anew: ground, hairlines and the same type. It sets colours and borders,
+    /// lays a drawn list box over each list box and draws the tabs; what the
+    /// controls do is left alone.
     /// </summary>
     public static class HLSkin
     {
         private static readonly Color Chosen = Color.FromArgb(30, 34, 40);
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, object> Watched =
-            new System.Runtime.CompilerServices.ConditionalWeakTable<Control, object>();
+        private static readonly ConditionalWeakTable<Control, object> Watched = new ConditionalWeakTable<Control, object>();
+        private static readonly ConditionalWeakTable<Control, object> Tabbed = new ConditionalWeakTable<Control, object>();
+        private static readonly ConditionalWeakTable<Control, object> Darkened = new ConditionalWeakTable<Control, object>();
+
+        // instruments and drawings which have colours of their own
+        private static readonly HashSet<string> Own = new HashSet<string>
+        {
+            "HUD", "GLControl", "SKControl", "SKGLControl", "HSI", "WindDir", "DistanceBar", "AGauge", "QuickView",
+            "ZedGraphControl", "GMapControl", "HLControl", "HLPage", "HLScrollPanel", "Gimbal", "VideoControl"
+        };
+
+        private static bool Left(Control control)
+        {
+            for (Type type = control.GetType(); type != null && type != typeof(Control); type = type.BaseType)
+            {
+                if (Own.Contains(type.Name))
+                {
+                    return true;
+                }
+            }
+            return control.GetType().IsDefined(typeof(MissionPlanner.Utilities.PreventThemingAttribute), true);
+        }
 
         public static void Apply(Control root)
         {
-            if (root == null)
-            {
-                return;
-            }
-            // what is drawn in the hairline look already is left alone, with all that is in it
-            if (root is HLControl || root is GMap.NET.WindowsForms.GMapControl ||
-                root.GetType().IsDefined(typeof(MissionPlanner.Utilities.PreventThemingAttribute), true))
+            // what is drawn in the hairline look already, or has colours of its own, is left alone with all that is in it
+            if (root == null || root.IsDisposed || Left(root))
             {
                 return;
             }
             One(root);
+            if (root is DataGridView)
+            {
+                return;
+            }
+            bool map = false;
             foreach (Control child in root.Controls)
             {
+                if (child is GMap.NET.WindowsForms.GMapControl)
+                {
+                    map = true;
+                }
+            }
+            // a copy: laying a list box cover adds to the controls while they are gone through
+            var children = new Control[root.Controls.Count];
+            root.Controls.CopyTo(children, 0);
+            foreach (Control child in children)
+            {
+                // a label lying on a map is a key to its colours
+                if (map && child is Label)
+                {
+                    continue;
+                }
                 Apply(child);
             }
             // a page may add rows later, coloured before they are put in: they take the look as they arrive
@@ -62,14 +101,18 @@ namespace MissionPlanner.Hairline
 
         private static void One(Control control)
         {
-            if (control is HLControl || control is GMap.NET.WindowsForms.GMapControl)
-            {
-                return;
-            }
             var grid = control as DataGridView;
             if (grid != null)
             {
                 Grid(grid);
+                Dark(grid);
+                foreach (Control bar in grid.Controls)
+                {
+                    if (bar is ScrollBar)
+                    {
+                        Dark(bar);
+                    }
+                }
                 return;
             }
             if (control is MissionPlanner.Controls.MyButton)
@@ -100,6 +143,19 @@ namespace MissionPlanner.Hairline
                 text.BackColor = HL.Ground;
                 text.ForeColor = HL.Text;
                 text.BorderStyle = BorderStyle.FixedSingle;
+                if (text.Multiline)
+                {
+                    Dark(text);
+                }
+                return;
+            }
+            var rich = control as RichTextBox;
+            if (rich != null)
+            {
+                rich.BackColor = HL.Ground;
+                rich.ForeColor = HL.Text;
+                rich.BorderStyle = BorderStyle.None;
+                Dark(rich);
                 return;
             }
             var number = control as NumericUpDown;
@@ -116,6 +172,7 @@ namespace MissionPlanner.Hairline
                 list.FlatStyle = FlatStyle.Flat;
                 list.BackColor = HL.Ground;
                 list.ForeColor = HL.Text;
+                HLComboCover.Cover(list);
                 return;
             }
             var check = control as CheckBox;
@@ -126,9 +183,47 @@ namespace MissionPlanner.Hairline
                 check.ForeColor = HL.Text;
                 return;
             }
+            var radio = control as RadioButton;
+            if (radio != null)
+            {
+                radio.FlatStyle = FlatStyle.Flat;
+                radio.BackColor = HL.Ground;
+                radio.ForeColor = HL.Text;
+                return;
+            }
+            var rows = control as ListBox;
+            if (rows != null)
+            {
+                rows.BackColor = HL.Ground;
+                rows.ForeColor = HL.Text;
+                rows.BorderStyle = BorderStyle.FixedSingle;
+                Dark(rows);
+                return;
+            }
+            if (control is TreeView || control is ListView)
+            {
+                control.BackColor = HL.Ground;
+                control.ForeColor = HL.Text;
+                Dark(control);
+                return;
+            }
             if (control is Splitter)
             {
                 control.BackColor = HL.Line;
+                return;
+            }
+            if (control is TrackBar)
+            {
+                control.BackColor = HL.Ground;
+                return;
+            }
+            if (control is ScrollBar)
+            {
+                Dark(control);
+                return;
+            }
+            if (control is ProgressBar)
+            {
                 return;
             }
             var group = control as GroupBox;
@@ -139,23 +234,134 @@ namespace MissionPlanner.Hairline
                 group.FlatStyle = FlatStyle.Flat;
                 return;
             }
-            var radio = control as RadioButton;
-            if (radio != null)
+            var tabs = control as TabControl;
+            if (tabs != null)
             {
-                radio.FlatStyle = FlatStyle.Flat;
-                radio.BackColor = HL.Ground;
-                radio.ForeColor = HL.Text;
+                tabs.BackColor = HL.Ground;
+                tabs.ForeColor = HL.Text;
+                Tabs(tabs);
                 return;
             }
             // only what holds other controls takes the ground; a control of a
             // kind not known here keeps the colours it was given
-            if (control is Panel || control is UserControl || control is TabPage || control is TabControl ||
-                control is SplitContainer || control is Form)
+            if (control is Panel || control is UserControl || control is TabPage || control is SplitContainer || control is Form)
             {
                 control.BackColor = HL.Ground;
                 control.ForeColor = HL.Text;
+                if (control is ScrollableControl && ((ScrollableControl) control).AutoScroll)
+                {
+                    Dark(control);
+                }
             }
         }
+
+        // ------------------------------------------------------------ tabs
+
+        /// <summary>The tabs are drawn here: names on the ground, a line of the accent under the one which shows</summary>
+        private static void Tabs(TabControl tabs)
+        {
+            object seen;
+            if (Tabbed.TryGetValue(tabs, out seen))
+            {
+                return;
+            }
+            Tabbed.Add(tabs, null);
+            try
+            {
+                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                var set = typeof(Control).GetMethod("SetStyle", flags, null, new[] {typeof(ControlStyles), typeof(bool)}, null);
+                var update = typeof(Control).GetMethod("UpdateStyles", flags, null, Type.EmptyTypes, null);
+                if (set != null)
+                {
+                    set.Invoke(tabs,
+                        new object[] {ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true});
+                }
+                if (update != null)
+                {
+                    update.Invoke(tabs, null);
+                }
+            }
+            catch (Exception)
+            {
+            }
+            tabs.Paint += PaintTabs;
+            tabs.SelectedIndexChanged += delegate { tabs.Invalidate(); };
+        }
+
+        private static void PaintTabs(object sender, PaintEventArgs e)
+        {
+            try
+            {
+                var tabs = (TabControl) sender;
+                var g = e.Graphics;
+                g.Clear(HL.Ground);
+                HL.Smooth(g);
+                int under = 0;
+                for (int i = 0; i < tabs.TabCount; i++)
+                {
+                    Rectangle r = tabs.GetTabRect(i);
+                    bool shown = i == tabs.SelectedIndex;
+                    under = Math.Max(under, r.Bottom);
+                    HL.Text_(g, tabs.TabPages[i].Text, HL.Ui(8.5f), shown ? HL.Bright : HL.Muted,
+                        new RectangleF(r.X, r.Y, r.Width, r.Height), StringAlignment.Center, StringAlignment.Center);
+                    if (shown)
+                    {
+                        HL.Stroke(g, HL.Accent, 2, r.Left + 5, r.Bottom - 1.5f, r.Right - 5, r.Bottom - 1.5f);
+                    }
+                }
+                if (tabs.Alignment == TabAlignment.Top && under > 0)
+                {
+                    HL.Stroke(g, HL.Line, 1, 0, under + 0.5f, tabs.Width, under + 0.5f);
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        // ------------------------------------------------------------ scroll bars of the system
+
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+        private static extern int SetWindowTheme(IntPtr window, string application, string ids);
+
+        private static bool noThemes = Environment.OSVersion.Platform != PlatformID.Win32NT || Type.GetType("Mono.Runtime") != null;
+
+        /// <summary>
+        /// Asks Windows to draw the scroll bars of a control dark. Nothing is done
+        /// on a system which has no such thing.
+        /// </summary>
+        public static void Dark(Control control)
+        {
+            if (noThemes || control == null)
+            {
+                return;
+            }
+            object seen;
+            if (Darkened.TryGetValue(control, out seen))
+            {
+                return;
+            }
+            Darkened.Add(control, null);
+            if (control.IsHandleCreated)
+            {
+                Darken(control);
+            }
+            control.HandleCreated += delegate { Darken(control); };
+        }
+
+        private static void Darken(Control control)
+        {
+            try
+            {
+                SetWindowTheme(control.Handle, "DarkMode_Explorer", null);
+            }
+            catch (Exception)
+            {
+                noThemes = true;
+            }
+        }
+
+        // ------------------------------------------------------------ tables
 
         private static void Grid(DataGridView grid)
         {
