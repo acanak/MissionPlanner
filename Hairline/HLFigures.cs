@@ -665,4 +665,97 @@ namespace MissionPlanner.Hairline
                 StringAlignment.Near);
         }
     }
+
+    /// <summary>A vehicle drawn in a few lines, seen from above: plane, copter, heli, rover, sub or tracker</summary>
+    public class HLVehicle : HLControl
+    {
+        public string Kind;
+        public Color Ink = HL.Mid;
+        public int Tall = 96;
+
+        public HLVehicle(string kind)
+        {
+            Kind = kind;
+        }
+
+        public override int Measure(int width)
+        {
+            return Tall;
+        }
+
+        private static void Closed(Graphics g, Pen pen, float cx, float cy, float s, params float[] xy)
+        {
+            var points = new PointF[xy.Length / 2];
+            for (int i = 0; i < points.Length; i++)
+            {
+                points[i] = new PointF(cx + xy[i * 2] * s, cy + xy[i * 2 + 1] * s);
+            }
+            g.DrawPolygon(pen, points);
+        }
+
+        protected override void Draw(Graphics g)
+        {
+            float cx = Width / 2f, cy = Height / 2f, s = Math.Min(Width, Height) / 2f - 10;
+            if (s < 8)
+            {
+                return;
+            }
+            using (var pen = new Pen(Ink, 1.3f))
+            {
+                switch (Kind)
+                {
+                    case "plane":
+                        Closed(g, pen, cx, cy, s, 0, -1f, 0.09f, -0.75f, 0.09f, 0.8f, 0, 0.95f, -0.09f, 0.8f, -0.09f, -0.75f);
+                        Closed(g, pen, cx, cy, s, 0.09f, -0.3f, 1f, 0.12f, 1f, 0.26f, 0.09f, 0.1f);
+                        Closed(g, pen, cx, cy, s, -0.09f, -0.3f, -1f, 0.12f, -1f, 0.26f, -0.09f, 0.1f);
+                        Closed(g, pen, cx, cy, s, 0.09f, 0.6f, 0.42f, 0.8f, 0.42f, 0.9f, 0.09f, 0.8f);
+                        Closed(g, pen, cx, cy, s, -0.09f, 0.6f, -0.42f, 0.8f, -0.42f, 0.9f, -0.09f, 0.8f);
+                        break;
+                    case "copter":
+                        g.DrawLine(pen, cx - 0.6f * s, cy - 0.6f * s, cx + 0.6f * s, cy + 0.6f * s);
+                        g.DrawLine(pen, cx + 0.6f * s, cy - 0.6f * s, cx - 0.6f * s, cy + 0.6f * s);
+                        for (int i = 0; i < 4; i++)
+                        {
+                            float x = cx + (i % 2 == 0 ? -0.6f : 0.6f) * s, y = cy + (i < 2 ? -0.6f : 0.6f) * s;
+                            g.DrawEllipse(pen, x - 0.34f * s, y - 0.34f * s, 0.68f * s, 0.68f * s);
+                        }
+                        HL.Dot(g, HL.Ground, cx, cy, 0.2f * s);
+                        g.DrawEllipse(pen, cx - 0.2f * s, cy - 0.2f * s, 0.4f * s, 0.4f * s);
+                        break;
+                    case "heli":
+                        g.DrawEllipse(pen, cx - 0.22f * s, cy - 0.75f * s, 0.44f * s, 0.8f * s);
+                        g.DrawLine(pen, cx, cy + 0.05f * s, cx, cy + 0.95f * s);
+                        g.DrawLine(pen, cx - 0.2f * s, cy + 0.9f * s, cx + 0.2f * s, cy + 0.9f * s);
+                        g.DrawEllipse(pen, cx - 0.95f * s, cy - 1.3f * s + 0.05f * s, 1.9f * s, 1.9f * s);
+                        g.DrawLine(pen, cx - 0.67f * s, cy - 0.97f * s, cx + 0.67f * s, cy + 0.37f * s);
+                        break;
+                    case "rover":
+                        HL.RoundRect(g, Ink, 1.3f, new RectangleF(cx - 0.42f * s, cy - 0.85f * s, 0.84f * s, 1.7f * s), 6);
+                        for (int i = 0; i < 4; i++)
+                        {
+                            float x = cx + (i % 2 == 0 ? -0.72f : 0.5f) * s, y = cy + (i < 2 ? -0.7f : 0.3f) * s;
+                            HL.RoundRect(g, Ink, 1.3f, new RectangleF(x, y, 0.22f * s, 0.4f * s), 2);
+                        }
+                        g.DrawLine(pen, cx - 0.25f * s, cy - 0.45f * s, cx + 0.25f * s, cy - 0.45f * s);
+                        break;
+                    case "sub":
+                        g.DrawEllipse(pen, cx - 0.3f * s, cy - 0.95f * s, 0.6f * s, 1.75f * s);
+                        HL.RoundRect(g, Ink, 1.3f, new RectangleF(cx - 0.1f * s, cy - 0.45f * s, 0.2f * s, 0.4f * s), 3);
+                        g.DrawLine(pen, cx - 0.5f * s, cy + 0.55f * s, cx + 0.5f * s, cy + 0.55f * s);
+                        g.DrawLine(pen, cx, cy + 0.8f * s, cx, cy + 0.98f * s);
+                        g.DrawLine(pen, cx - 0.2f * s, cy + 0.98f * s, cx + 0.2f * s, cy + 0.98f * s);
+                        break;
+                    default:
+                        // a dish on a mast, seen from the side
+                        g.DrawLine(pen, cx - 0.5f * s, cy + 0.9f * s, cx + 0.5f * s, cy + 0.9f * s);
+                        g.DrawLine(pen, cx, cy + 0.9f * s, cx, cy + 0.1f * s);
+                        g.DrawArc(pen, cx - 0.7f * s, cy - 0.9f * s, 1.4f * s, 1.4f * s, 45, 180);
+                        g.DrawLine(pen, cx - 0.5f * s, cy + 0.3f * s, cx + 0.5f * s, cy - 0.7f * s);
+                        g.DrawLine(pen, cx, cy - 0.2f * s, cx + 0.4f * s, cy - 0.6f * s + 0.0f * s);
+                        HL.Dot(g, HL.Accent, cx + 0.42f * s, cy - 0.62f * s, 2.5f);
+                        break;
+                }
+            }
+        }
+    }
 }

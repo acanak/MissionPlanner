@@ -612,4 +612,30 @@ namespace MissionPlanner.Hairline
             Activate();
         }
     }
+
+    /// <summary>
+    /// A page whose content is built by the screen which holds it: used where
+    /// a screen keeps part of its earlier self, such as a map, beside the new look.
+    /// </summary>
+    public class HLHostPage : HLPage
+    {
+        public string Title = "";
+        public string Sub = "";
+        public Action<HLStack> Content;
+
+        protected override void Build(HLStack page)
+        {
+            Heading(Title, Sub);
+            Footer(false);
+            if (Content != null)
+            {
+                Content(page);
+            }
+        }
+
+        public void Again()
+        {
+            Relayout();
+        }
+    }
 }

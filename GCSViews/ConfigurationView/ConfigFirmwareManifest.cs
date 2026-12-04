@@ -166,7 +166,12 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
                         up.close();
 
-                        this.InvokeIfRequired(() => lbl_status.Text = msg);
+                        this.InvokeIfRequired(() =>
+                        {
+                            lbl_status.Text = msg;
+                            if (Sink != null)
+                                Sink(-1, msg);
+                        });
                         detectedport = port;
                         detectedboardid = up.board_type;
                     }
@@ -359,6 +364,46 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             return;
         }
 
+        // ---- used by the page which shows this one in the hairline look
+
+        /// <summary>Told the progress and the state of an upload, on the thread of the window</summary>
+        internal Action<int, string> Sink;
+
+        internal APFirmware.RELEASE_TYPES Release
+        {
+            get { return REL_Type; }
+            set { REL_Type = value; }
+        }
+
+        /// <summary>Watches for a board being plugged in, as this page does while it shows</summary>
+        internal void Watch(bool on)
+        {
+            MainV2.instance.DeviceChanged -= Instance_DeviceChanged;
+            if (on)
+                MainV2.instance.DeviceChanged += Instance_DeviceChanged;
+            flashdone = false;
+        }
+
+        internal void Upload(APFirmware.MAV_TYPE mavtype, bool alloptions)
+        {
+            LookForPort(mavtype, alloptions);
+        }
+
+        internal void UploadFile()
+        {
+            Lbl_Custom_firmware_label_Click(this, EventArgs.Empty);
+        }
+
+        internal void EnterBootloader()
+        {
+            Lbl_px4bl_Click(this, EventArgs.Empty);
+        }
+
+        internal void UpdateBootloader()
+        {
+            Lbl_bootloaderupdate_Click(this, EventArgs.Empty);
+        }
+
         public static Func<List<ArduPilot.DeviceInfo>> ExtraDeviceInfo;
 
         /// <summary>
@@ -370,6 +415,9 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         {
             this.BeginInvokeIfRequired(() =>
             {
+                if (Sink != null)
+                    Sink(progress, status);
+
                 var change = false;
 
                 if (progress != -1)

@@ -123,6 +123,173 @@ namespace MissionPlanner.GCSViews
             cmb_version.DisplayMember = "Key";
             cmb_version.ValueMember = "Value";
             cmb_version.SelectedIndex = Settings.Instance.GetInt32("sitl_download_version");
+
+            HairlineLayout();
+        }
+
+        // ------------------------------------------------------------ hairline look
+        // The map stays as it is. The earlier controls are kept, out of sight,
+        // because starting a simulation reads its settings from them; the panel
+        // drawn beside the map writes what is chosen there into them.
+
+        private MissionPlanner.Hairline.HLHostPage side;
+
+        private void HairlineLayout()
+        {
+            var kept = new Panel();
+            kept.SetBounds(-6000, -6000, 900, 900);
+            kept.TabStop = false;
+            Controls.Add(kept);
+            myGMAP1.Parent = this;
+            foreach (Control box in new Control[] {groupBox1, groupBox2, groupBox3, groupBox4})
+            {
+                box.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                box.Parent = kept;
+                box.TabStop = false;
+            }
+
+            side = new MissionPlanner.Hairline.HLHostPage();
+            side.Title = "Simülasyon";
+            side.Sub = "Bilgisayarda çalışan sanal araç";
+            side.Content = BuildSide;
+            side.Dock = DockStyle.Right;
+            side.Width = 400;
+            Controls.Add(side);
+            myGMAP1.Anchor = AnchorStyles.None;
+            myGMAP1.Dock = DockStyle.Fill;
+            myGMAP1.BringToFront();
+        }
+
+        private static void Labelled(Control parent, string label, Control control)
+        {
+            var text = new MissionPlanner.Hairline.HLText(MissionPlanner.Hairline.HL.Upper(label),
+                MissionPlanner.Hairline.HL.Muted, MissionPlanner.Hairline.HL.Mono(7.5f));
+            text.Below = 0;
+            parent.Controls.Add(text);
+            parent.Controls.Add(control);
+        }
+
+        private void BuildSide(MissionPlanner.Hairline.HLStack page)
+        {
+            var vehicles = new MissionPlanner.Hairline.HLPlate("Araç");
+            page.Controls.Add(vehicles);
+            vehicles.Controls.Add(new MissionPlanner.Hairline.HLText(
+                "Ev konumu haritadaki H işaretidir; sürükleyerek taşıyın. Araç seçildiğinde yazılım indirilir ve simülasyon başlar."));
+            var tiles = new MissionPlanner.Hairline.HLFlow();
+            tiles.EqualCells = 2;
+            var kinds = new[] {"plane", "copter", "heli", "rover"};
+            var names = new[] {"Uçak", "Kopter", "Helikopter", "Kara aracı"};
+            var starts = new EventHandler[] {pictureBoxplane_Click, pictureBoxquad_Click, pictureBoxheli_Click, pictureBoxrover_Click};
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                var begin = starts[i];
+                var tile = new MissionPlanner.Hairline.HLPlate();
+                tile.Pad = 12;
+                tile.Gap = 6;
+                var figure = new MissionPlanner.Hairline.HLVehicle(kinds[i]);
+                figure.Tall = 78;
+                tile.Controls.Add(figure);
+                var name = new MissionPlanner.Hairline.HLText(names[i], MissionPlanner.Hairline.HL.Text,
+                    MissionPlanner.Hairline.HL.UiBold(9.5f));
+                tile.Controls.Add(name);
+                var start = new MissionPlanner.Hairline.HLButton("Başlat");
+                start.Width = 90;
+                start.Click += delegate { begin(this, EventArgs.Empty); };
+                var row = new MissionPlanner.Hairline.HLFlow();
+                row.Controls.Add(start);
+                tile.Controls.Add(row);
+                tiles.Controls.Add(tile);
+            }
+            vehicles.Controls.Add(tiles);
+
+            var settings = new MissionPlanner.Hairline.HLPlate("Ayarlar");
+            page.Controls.Add(settings);
+
+            var version = new MissionPlanner.Hairline.HLCombo();
+            version.Items.AddRange(new object[] {"En yeni (geliştirme)", "Beta", "Kararlı", "İndirme, eldekini kullan"});
+            version.SelectedIndex = Math.Max(0, Math.Min(3, cmb_version.SelectedIndex));
+            version.SelectedIndexChanged += delegate
+            {
+                try
+                {
+                    cmb_version.SelectedIndex = version.SelectedIndex;
+                }
+                catch (Exception)
+                {
+                }
+                version.Changed = false;
+            };
+            Labelled(settings, "Yazılım sürümü", version);
+
+            var model = new MissionPlanner.Hairline.HLCombo();
+            model.Items.Add("araca göre (varsayılan)");
+            foreach (object item in cmb_model.Items)
+            {
+                if (item != null && item.ToString() != "")
+                {
+                    model.Items.Add(item.ToString());
+                }
+            }
+            int chosen = model.Items.IndexOf(cmb_model.Text);
+            model.SelectedIndex = cmb_model.Text == "" || chosen < 0 ? 0 : chosen;
+            model.SelectedIndexChanged += delegate
+            {
+                cmb_model.Text = model.SelectedIndex <= 0 ? "" : model.SelectedItem.ToString();
+                model.Changed = false;
+            };
+            Labelled(settings, "Model", model);
+
+            var speed = new MissionPlanner.Hairline.HLNumberBox();
+            speed.Minimum = (double) num_simspeed.Minimum;
+            speed.Maximum = (double) num_simspeed.Maximum;
+            speed.Value = (double) num_simspeed.Value;
+            speed.ValueChanged += delegate
+            {
+                num_simspeed.Value = (decimal) Math.Round(speed.Value);
+                speed.Changed = false;
+            };
+            Labelled(settings, "Hız çarpanı", speed);
+
+            var heading = new MissionPlanner.Hairline.HLNumberBox();
+            heading.Minimum = (double) NUM_heading.Minimum;
+            heading.Maximum = (double) NUM_heading.Maximum;
+            heading.Value = (double) NUM_heading.Value;
+            heading.ValueChanged += delegate
+            {
+                NUM_heading.Value = (decimal) Math.Round(heading.Value);
+                heading.Changed = false;
+            };
+            Labelled(settings, "Başlangıç yönü (derece)", heading);
+
+            var extra = new MissionPlanner.Hairline.HLSearch();
+            extra.Hint = "yok";
+            extra.Query = txt_cmdline.Text;
+            extra.Changed += delegate { txt_cmdline.Text = extra.Query; };
+            Labelled(settings, "Ek komut satırı", extra);
+
+            var wipe = new MissionPlanner.Hairline.HLToggle("Parametreleri sıfırla", "başlarken kayıtlı ayarları siler");
+            wipe.Checked = chk_wipe.Checked;
+            wipe.CheckedChanged += delegate
+            {
+                chk_wipe.Checked = wipe.Checked;
+                wipe.Changed = false;
+            };
+            settings.Controls.Add(wipe);
+
+            var swarm = new MissionPlanner.Hairline.HLPlate("Sürü");
+            page.Controls.Add(swarm);
+            swarm.Controls.Add(new MissionPlanner.Hairline.HLText("Aynı anda birden çok sanal araç başlatır; kaç araç olacağı sorulur."));
+            var swarmRow = new MissionPlanner.Hairline.HLFlow();
+            var swarmNames = new[] {"Kopter", "Uçak", "Kara aracı", "Zincir"};
+            var swarmStarts = new EventHandler[] {but_swarmlink_Click, but_swarmplane_Click, but_swarmrover_Click, but_swarmseq_Click};
+            for (int i = 0; i < swarmNames.Length; i++)
+            {
+                var begin = swarmStarts[i];
+                var button = new MissionPlanner.Hairline.HLButton(swarmNames[i]);
+                button.Click += delegate { begin(this, EventArgs.Empty); };
+                swarmRow.Controls.Add(button);
+            }
+            swarm.Controls.Add(swarmRow);
         }
 
         public void Activate()
@@ -149,6 +316,8 @@ namespace MissionPlanner.GCSViews
             Utilities.ThemeManager.ApplyThemeTo(this);
 
             MissionPlanner.Utilities.Tracking.AddPage(this.GetType().ToString(), this.Text);
+
+            side.Activate();
         }
 
         private async void pictureBoxplane_Click(object sender, EventArgs e)
