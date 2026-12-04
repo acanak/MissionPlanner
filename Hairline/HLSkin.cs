@@ -24,6 +24,7 @@ namespace MissionPlanner.Hairline
     {
         private static readonly Color Chosen = Color.FromArgb(30, 34, 40);
         private static readonly ConditionalWeakTable<Control, object> Watched = new ConditionalWeakTable<Control, object>();
+        private static readonly ConditionalWeakTable<Control, object> Grouped = new ConditionalWeakTable<Control, object>();
         private static readonly ConditionalWeakTable<Control, object> Tabbed = new ConditionalWeakTable<Control, object>();
         private static readonly ConditionalWeakTable<Control, object> Darkened = new ConditionalWeakTable<Control, object>();
 
@@ -232,6 +233,7 @@ namespace MissionPlanner.Hairline
                 group.BackColor = HL.Ground;
                 group.ForeColor = HL.Muted;
                 group.FlatStyle = FlatStyle.Flat;
+                Groups(group);
                 return;
             }
             var tabs = control as TabControl;
@@ -253,6 +255,45 @@ namespace MissionPlanner.Hairline
                     Dark(control);
                 }
             }
+        }
+
+        // ------------------------------------------------------------ groups
+
+        /// <summary>A group is drawn as a plate: a thin round outline with its name small at the top</summary>
+        private static void Groups(GroupBox group)
+        {
+            object seen;
+            if (Grouped.TryGetValue(group, out seen))
+            {
+                return;
+            }
+            Grouped.Add(group, null);
+            Own_(group);
+            group.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                try
+                {
+                    var g = e.Graphics;
+                    g.Clear(HL.Ground);
+                    HL.Smooth(g);
+                    string name = HL.Upper(group.Text ?? "");
+                    float from = name == "" ? 0.5f : 7.5f;
+                    HL.RoundRect(g, HL.Line, 1, new RectangleF(0.5f, from, group.Width - 1.5f, group.Height - from - 1f), 8);
+                    if (name != "")
+                    {
+                        float wide = HL.Measure(name, HL.Mono(7.5f), 600).Width + 10;
+                        using (var ground = new SolidBrush(HL.Ground))
+                        {
+                            g.FillRectangle(ground, 10, 0, wide, 15);
+                        }
+                        HL.Text_(g, name, HL.Mono(7.5f), HL.Muted, new RectangleF(14, 1, wide, 14), StringAlignment.Near,
+                            StringAlignment.Near);
+                    }
+                }
+                catch (Exception)
+                {
+                }
+            };
         }
 
         // ------------------------------------------------------------ tabs

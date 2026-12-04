@@ -128,6 +128,12 @@ namespace MissionPlanner.Hairline
             header.Invalidate();
         }
 
+        /// <summary>A page set into a part of a screen has no use for the bar with its title</summary>
+        protected void HeaderShown(bool shown)
+        {
+            header.Visible = shown;
+        }
+
         /// <summary>The height of the part of the page which shows, for a page with a list which fills it</summary>
         protected int ViewHeight
         {
@@ -624,9 +630,13 @@ namespace MissionPlanner.Hairline
         public string Sub = "";
         public Action<HLStack> Content;
 
+        /// <summary>True for a page without the bar which holds its title</summary>
+        public bool Bare;
+
         protected override void Build(HLStack page)
         {
             Heading(Title, Sub);
+            HeaderShown(!Bare);
             Footer(false);
             if (Content != null)
             {

@@ -49,6 +49,7 @@ namespace MissionPlanner.GCSViews
         {
             try
             {
+                BuildHairlineTabs();
                 MissionPlanner.Hairline.HLSkin.Apply(this);
             }
             catch (Exception ex)
@@ -59,6 +60,105 @@ namespace MissionPlanner.GCSViews
             // the HUD is drawn as it was; it only covers its own corners so that they show round
             hud1.RoundCorners = 14;
             hud1.RoundCornerColor = MissionPlanner.Hairline.HL.Ground;
+        }
+
+        // ------------------------------------------------------------ tabs in the hairline look
+        // The buttons and lists of the Actions tab are the ones which were there:
+        // they are only put in a new order, in plates. What they do is unchanged.
+
+        private MissionPlanner.Hairline.HLHostPage actionsHost;
+        private MissionPlanner.Hairline.HLLog messageList;
+
+        private void BuildHairlineTabs()
+        {
+            if (actionsHost != null)
+                return;
+
+            actionsHost = new MissionPlanner.Hairline.HLHostPage();
+            actionsHost.Bare = true;
+            actionsHost.Content = BuildActions;
+            actionsHost.Dock = DockStyle.Fill;
+            tabActions.AutoScroll = false;
+            tabActions.Controls.Add(actionsHost);
+            actionsHost.BringToFront();
+            // only once: the page takes the controls into itself
+            actionsHost.Activate();
+            tableLayoutPanel1.Visible = false;
+            actionsHost.Later();
+            tabActions.VisibleChanged += delegate { actionsHost.Later(); };
+
+            messageList = new MissionPlanner.Hairline.HLLog();
+            messageList.Dock = DockStyle.Fill;
+            tabPagemessages.Controls.Add(messageList);
+            messageList.BringToFront();
+            txt_messagebox.Visible = false;
+        }
+
+        private static Control Sized(Control control)
+        {
+            control.Dock = DockStyle.None;
+            control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            control.Margin = Padding.Empty;
+            control.AutoSize = false;
+            control.MinimumSize = Size.Empty;
+            control.Height = 34;
+            return control;
+        }
+
+        private static Control Listed(ComboBox list)
+        {
+            var shown = new MissionPlanner.Hairline.HLComboMirror(list);
+            shown.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            shown.Radius = 8;
+            return shown;
+        }
+
+        private static MissionPlanner.Hairline.HLFlow Row(int cells, params Control[] controls)
+        {
+            var row = new MissionPlanner.Hairline.HLFlow();
+            row.EqualCells = cells;
+            foreach (Control control in controls)
+            {
+                row.Controls.Add(Sized(control));
+            }
+            return row;
+        }
+
+        private void BuildActions(MissionPlanner.Hairline.HLStack page)
+        {
+            page.Gap = 12;
+
+            var mode = new MissionPlanner.Hairline.HLPlate("Uçuş modu");
+            page.Controls.Add(mode);
+            mode.Controls.Add(new MissionPlanner.Hairline.HLPair(Listed(CMB_modes), Sized(BUT_setmode)));
+            mode.Controls.Add(Row(3, BUT_quickauto, BUT_quickmanual, BUT_quickrtl));
+
+            var command = new MissionPlanner.Hairline.HLPlate("Komut");
+            page.Controls.Add(command);
+            command.Controls.Add(new MissionPlanner.Hairline.HLPair(Listed(CMB_action), Sized(BUTactiondo)));
+            command.Controls.Add(new MissionPlanner.Hairline.HLPair(Listed(CMB_setwp), Sized(BUT_setwp)));
+            command.Controls.Add(new MissionPlanner.Hairline.HLPair(Listed(CMB_mountmode), Sized(BUT_mountmode)));
+
+            var values = new MissionPlanner.Hairline.HLPlate("Değerler");
+            page.Controls.Add(values);
+            var valueRow = new MissionPlanner.Hairline.HLFlow();
+            foreach (Control setter in new Control[] {modifyandSetSpeed, modifyandSetAlt, modifyandSetLoiterRad})
+            {
+                setter.Dock = DockStyle.None;
+                setter.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                setter.Margin = Padding.Empty;
+                valueRow.Controls.Add(setter);
+                MissionPlanner.Hairline.HLSkin.Apply(setter);
+            }
+            values.Controls.Add(valueRow);
+
+            var mission = new MissionPlanner.Hairline.HLPlate("Görev");
+            page.Controls.Add(mission);
+            mission.Controls.Add(Row(2, BUTrestartmission, BUT_resumemis, BUT_abortland, BUT_clear_track, BUT_Homealt));
+
+            var vehicle = new MissionPlanner.Hairline.HLPlate("Araç");
+            page.Controls.Add(vehicle);
+            vehicle.Controls.Add(Row(2, BUT_ARM, BUT_joystick, BUT_RAWSensor, BUT_SendMSG));
         }
 
         public static FlightData instance;
@@ -3366,6 +3466,9 @@ namespace MissionPlanner.GCSViews
 
         private void ConfigureLinuxActionLayout()
         {
+            // the Actions tab is laid out in the hairline look: its table is not in use
+            if (actionsHost != null)
+                return;
             if (linuxActionLayoutConfigured)
                 return;
             linuxActionLayoutConfigured = true;
@@ -3451,6 +3554,8 @@ namespace MissionPlanner.GCSViews
 
         private void ResizeLinuxActionTable()
         {
+            if (actionsHost != null)
+                return;
             tableLayoutPanel1.Width = Math.Max(tableLayoutPanel1.MinimumSize.Width,
                 tabActions.ClientSize.Width - tabActions.Padding.Horizontal);
         }
@@ -4594,6 +4699,16 @@ namespace MissionPlanner.GCSViews
                         message.Insert(0, x.Item1 + " : " + x.Item2 + "\r\n");
                     });
                     txt_messagebox.Text = message.ToString();
+
+                    if (messageList != null)
+                    {
+                        var lines = new List<KeyValuePair<string, string>>();
+                        MainV2.comPort.MAV.cs.messages.ForEach(x =>
+                        {
+                            lines.Insert(0, new KeyValuePair<string, string>(x.Item1.ToString("HH:mm:ss"), x.Item2));
+                        });
+                        messageList.Fill(lines);
+                    }
 
                     messagecount = messagetime.toUnixTime();
                 }
@@ -6248,32 +6363,38 @@ namespace MissionPlanner.GCSViews
                 statusTabProperties = MainV2.comPort.MAV.cs.GetItemList(true)
                     .Select(name => typeof(CurrentState).GetProperty(name)).ToArray();
 
+            // hairline look: the name small and quiet, the value beside it, in columns with a thin line between
             using (var bmp = new Bitmap(tabStatus.DisplayRectangle.Width, tabStatus.DisplayRectangle.Height))
             using (var g = Graphics.FromImage(bmp))
-            using (var br = new SolidBrush(tabStatus.ForeColor))
+            using (var nameBrush = new SolidBrush(MissionPlanner.Hairline.HL.Muted))
+            using (var valueBrush = new SolidBrush(MissionPlanner.Hairline.HL.Text))
+            using (var line = new Pen(MissionPlanner.Hairline.HL.Line, 1))
             {
-                g.Clear(Color.Transparent);
+                var nameFont = MissionPlanner.Hairline.HL.Mono(7.5f);
+                var valueFont = MissionPlanner.Hairline.HL.Mono(8.5f);
 
-                int x = 10;
+                g.Clear(MissionPlanner.Hairline.HL.Ground);
+
+                int x = 12;
                 int y = 10;
 
                 var cs = bindingSourceStatusTab.Current as CurrentState;
 
                 foreach (var field in statusTabProperties)
                 {
-                    g.DrawString(field.Name, this.Font, br, new RectangleF(x, y, 120, 15));
+                    g.DrawString(field.Name, nameFont, nameBrush, new RectangleF(x, y + 1, 128, 15));
 
                     if (cs != null)
-                        g.DrawString(field.GetValue(cs)?.ToString(), this.Font,
-                            br, new RectangleF(x + 120, y, 50, 15));
+                        g.DrawString(field.GetValue(cs)?.ToString(), valueFont,
+                            valueBrush, new RectangleF(x + 130, y, 78, 15));
 
-                    x += 0;
-                    y += 15;
+                    y += 17;
 
                     if (y > tabStatus.Height - 30)
                     {
-                        x += 190;
+                        x += 220;
                         y = 10;
+                        g.DrawLine(line, x - 8, 8, x - 8, tabStatus.Height - 14);
                     }
                 }
 
@@ -6283,7 +6404,7 @@ namespace MissionPlanner.GCSViews
                                                                  | BindingFlags.Instance | BindingFlags.NonPublic, null,
                         tabStatus, new object[] { true });
 
-                    tabStatus.AutoScrollMinSize = new Size(x + 164, 0);
+                    tabStatus.AutoScrollMinSize = new Size(x + 216, 0);
                 }
                 e.Graphics.TranslateTransform(tabStatus.AutoScrollPosition.X,
                     tabStatus.AutoScrollPosition.Y);
