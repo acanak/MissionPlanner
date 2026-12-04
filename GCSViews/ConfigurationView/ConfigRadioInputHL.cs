@@ -118,7 +118,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             {
                 if (CustomMessageBox.Show(
                         "Vericinin açık, alıcının bağlı olduğundan emin olun.\nMotora güç gitmediğinden ve pervanelerin takılı olmadığından emin olun!",
-                        "Radyo kalibrasyonu", MessageBoxButtons.OKCancel) != DialogResult.OK)
+                        "Radyo kalibrasyonu", MessageBoxButtons.OKCancel) != (int) DialogResult.OK)
                 {
                     return;
                 }
