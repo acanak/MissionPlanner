@@ -122,15 +122,16 @@ namespace MissionPlanner.Hairline
         private void Set(double next, bool notify)
         {
             next = Math.Max(Minimum, Math.Min(Maximum, next));
-            int decimals = HL.Decimals(Step);
-            next = Math.Round(next, Math.Max(decimals, 3));
-            bool differs = Math.Abs(next - value) > 0.00001;
+            // a parameter is a float: six decimals keep all of it, and the value is never rounded to the step
+            next = Math.Round(next, 6);
+            bool differs = Math.Abs(next - value) > 0.0000005;
             value = next;
-            string text = HL.Number(value, decimals);
-            // keep the digits of a value finer than the step
-            if (Math.Abs(double.Parse(text, System.Globalization.CultureInfo.InvariantCulture) - value) > 0.00001)
+            string text = HL.Number(value, HL.Decimals(Step));
+            double shown;
+            if (!HL.Parse(text, out shown) || Math.Abs(shown - value) > 0.0000005)
             {
-                text = value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+                // finer than the step: every digit is shown, so what is written back is what was read
+                text = value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
             }
             box.Text = text;
             if (differs && notify && ValueChanged != null)

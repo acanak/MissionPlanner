@@ -15,7 +15,6 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             var radio = new HLPlate("Radyo");
             radio.Controls.Add(new HLText("Sinyal kesilince önce kısa, süre dolunca uzun eylem uygulanır."));
             MetaChoice(radio, "Kısa eylem", null, "FS_SHORT_ACTN");
-            Number(radio, "Kısa süre", null, "FS_SHORT_TIMEOUT", 1, 100, 0.5, "s");
             MetaChoice(radio, "Uzun eylem", null, "FS_LONG_ACTN");
             Number(radio, "Uzun süre", null, "FS_LONG_TIMEOUT", 1, 300, 1, "s");
             MetaChoice(radio, "Gaz kanalı failsafe", null, "THR_FAILSAFE");
