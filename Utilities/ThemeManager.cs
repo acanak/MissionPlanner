@@ -324,21 +324,37 @@ namespace MissionPlanner.Utilities
 
             ApplyTheme(control, 0);
 
-            // a screen which keeps its earlier controls puts its own look on them last
-            var skinned = control as MissionPlanner.Hairline.IHLSkinned;
-            if (skinned != null)
-                skinned.HairlineSkin();
-            else if (control is UserControl &&
-                     control.GetType().Namespace == "MissionPlanner.GCSViews.ConfigurationView")
+            Hairline(control);
+        }
+
+        /// <summary>
+        /// After the colours of a theme: a screen, a dialog or a setup page which
+        /// still has its earlier controls is shown in the hairline look. What was
+        /// coloured may be a part of such a screen, so the screen is looked for
+        /// among the controls which hold it.
+        /// </summary>
+        private static void Hairline(Control control)
+        {
+            try
             {
-                // a setup or tuning page which still has its earlier controls
-                try
+                for (Control holder = control; holder != null; holder = holder.Parent)
                 {
-                    MissionPlanner.Hairline.HLSkin.Apply(control);
+                    var skinned = holder as MissionPlanner.Hairline.IHLSkinned;
+                    if (skinned != null && holder == control)
+                    {
+                        skinned.HairlineSkin();
+                        return;
+                    }
+                    if ((holder is Form && !(holder is MainV2)) || (holder is UserControl &&
+                        holder.GetType().Namespace == "MissionPlanner.GCSViews.ConfigurationView"))
+                    {
+                        MissionPlanner.Hairline.HLSkin.Apply(control);
+                        return;
+                    }
                 }
-                catch (Exception)
-                {
-                }
+            }
+            catch (Exception)
+            {
             }
         }
 

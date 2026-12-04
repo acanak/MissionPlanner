@@ -19,6 +19,8 @@ namespace MissionPlanner.Hairline
     public static class HLSkin
     {
         private static readonly Color Chosen = Color.FromArgb(30, 34, 40);
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, object> Watched =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<Control, object>();
 
         public static void Apply(Control root)
         {
@@ -36,6 +38,25 @@ namespace MissionPlanner.Hairline
             foreach (Control child in root.Controls)
             {
                 Apply(child);
+            }
+            // a page may add rows later, coloured before they are put in: they take the look as they arrive
+            if (root is Panel || root is UserControl || root is GroupBox || root is TabPage || root is Form)
+            {
+                object seen;
+                if (!Watched.TryGetValue(root, out seen))
+                {
+                    Watched.Add(root, null);
+                    root.ControlAdded += delegate(object sender, ControlEventArgs e)
+                    {
+                        try
+                        {
+                            Apply(e.Control);
+                        }
+                        catch (Exception)
+                        {
+                        }
+                    };
+                }
             }
         }
 
@@ -129,7 +150,7 @@ namespace MissionPlanner.Hairline
             // only what holds other controls takes the ground; a control of a
             // kind not known here keeps the colours it was given
             if (control is Panel || control is UserControl || control is TabPage || control is TabControl ||
-                control is SplitContainer)
+                control is SplitContainer || control is Form)
             {
                 control.BackColor = HL.Ground;
                 control.ForeColor = HL.Text;
