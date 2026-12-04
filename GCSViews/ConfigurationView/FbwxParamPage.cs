@@ -140,8 +140,37 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             {
                 row.Normal = row.Editor.BackColor;
             }
+            SizeCards();
             ShowStatus();
             ValuesChanged();
+        }
+
+        /// <summary>
+        /// Sizes each card from what it holds. The automatic size of nested
+        /// panels cuts the last line off on some platforms.
+        /// </summary>
+        private void SizeCards()
+        {
+            foreach (Control box in body.Controls)
+            {
+                if (box.Controls.Count == 0)
+                {
+                    continue;
+                }
+                Control stack = box.Controls[0];
+                int width = 0;
+                int height = 0;
+                foreach (Control item in stack.Controls)
+                {
+                    Size size = item.GetPreferredSize(Size.Empty);
+                    width = Math.Max(width, size.Width + item.Margin.Horizontal);
+                    height += size.Height + item.Margin.Vertical;
+                }
+                stack.AutoSize = false;
+                stack.Size = new Size(width + 4, height + 4);
+                box.AutoSize = false;
+                box.Size = new Size(Math.Max(440, width + 28), height + 36);
+            }
         }
 
         protected static bool HasParam(string name)
