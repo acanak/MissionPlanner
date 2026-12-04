@@ -2,19 +2,39 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using MissionPlanner.Controls;
+using MissionPlanner.Utilities;
 
 namespace MissionPlanner.GCSViews.ConfigurationView
 {
     /// <summary>Flight profiles: the tuning, rates, limits and servo outputs of one profile</summary>
-    public class ConfigPlaneProfileEdit : FbwxParamPage
+    public class ConfigPlaneProfileEdit : FbwxParamPage, IDeactivate
     {
         private const int SERVO_SLOTS = 8;
 
         // outputs that move a control surface, the only ones a profile may set up
         private static readonly int[] SurfaceFunctions = {2, 3, 4, 16, 17, 19, 21, 24, 25, 77, 78, 79, 80, 86, 87, 110};
 
+        // their names, for when the parameter descriptions have not been downloaded
+        private static readonly string[] SurfaceNames =
+        {
+            "Flap", "FlapAuto", "Aileron", "DifferentialSpoilerLeft1", "DifferentialSpoilerRight1", "Elevator",
+            "Rudder", "FlaperonLeft", "FlaperonRight", "ElevonLeft", "ElevonRight", "VTailLeft", "VTailRight",
+            "DifferentialSpoilerLeft2", "DifferentialSpoilerRight2", "Airbrakes"
+        };
+
+        private static List<KeyValuePair<int, string>> functionNames = new List<KeyValuePair<int, string>>();
+
+        private readonly List<HorizontalProgressBar2> bars = new List<HorizontalProgressBar2>();
+        private readonly Timer timer = new Timer();
         private int profile = 1;
         private Label check;
+
+        public ConfigPlaneProfileEdit()
+        {
+            timer.Interval = 200;
+            timer.Tick += ShowPositions;
+        }
 
         private string P(string name)
         {
@@ -132,37 +152,170 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             Pair(card, "Nozzle tam kullanım hızı m/s", "TVC_SPD", "FBWX_TVC_SPD", 0, 100, 1);
         }
 
+        private static string FunctionName(int function)
+        {
+            foreach (var known in functionNames)
+            {
+                if (known.Key == function)
+                {
+                    return known.Value;
+                }
+            }
+            return function.ToString();
+        }
+
+        /// <summary>
+        /// The names of the servo functions as the servo output page shows
+        /// them, with the names of the control surfaces for when the
+        /// parameter descriptions have not been downloaded
+        /// </summary>
+        private static void LoadFunctionNames()
+        {
+            functionNames = new List<KeyValuePair<int, string>>();
+            try
+            {
+                functionNames.AddRange(ParameterMetaDataRepository.GetParameterOptionsInt("SERVO1_FUNCTION",
+                    MainV2.comPort.MAV.cs.firmware.ToString()));
+            }
+            catch (Exception)
+            {
+            }
+            for (int i = 0; i < SurfaceFunctions.Length; i++)
+            {
+                bool found = false;
+                foreach (var known in functionNames)
+                {
+                    found |= known.Key == SurfaceFunctions[i];
+                }
+                if (!found)
+                {
+                    functionNames.Add(new KeyValuePair<int, string>(SurfaceFunctions[i], SurfaceNames[i]));
+                }
+            }
+        }
+
+        private static Option[] OutputOptions()
+        {
+            var options = new List<Option>();
+            options.Add(new Option(0, "Kullanılmıyor"));
+            for (int n = 1; n <= ConfigFBWXThrustVector.MAX_OUTPUTS; n++)
+            {
+                if (HasParam("SERVO" + n + "_FUNCTION"))
+                {
+                    int function = (int) ParamValue("SERVO" + n + "_FUNCTION", 0);
+                    options.Add(new Option(n, "SERVO" + n + " · " + FunctionName(function)));
+                }
+            }
+            return options.ToArray();
+        }
+
+        private static Option[] FunctionOptions()
+        {
+            var options = new List<Option>();
+            options.Add(new Option(0, FunctionName(0) == "0" ? "Disabled" : FunctionName(0)));
+            foreach (int function in SurfaceFunctions)
+            {
+                options.Add(new Option(function, FunctionName(function)));
+            }
+            return options.ToArray();
+        }
+
+        /// <summary>
+        /// The servo outputs of the profile, laid out as the servo output
+        /// page: position, reverse, function, min, trim, max
+        /// </summary>
         private void Servos()
         {
+            LoadFunctionNames();
+            bars.Clear();
             var card = Card("Servo çıkışları (bit 0)",
-                "En çok 8 çıkış bu profilde farklı kurulabilir. Çıkış 0 olan slot kullanılmaz. Değerler uçakta " +
-                "yalnızca RAM'e uygulanır, SERVOn_ parametreleri kalıcı değişmez.", 8);
-            Header(card, "Slot", "Çıkış", "İşlev", "Temel işlev", "Min µs", "Max µs", "Trim µs", "Ters");
+                "En çok 8 çıkış bu profilde farklı kurulabilir. Çıkış adının yanında temel ayardaki işlevi yazar. " +
+                "Değerler uçakta yalnızca RAM'e uygulanır, SERVOn_ parametreleri kalıcı değişmez.", 8);
+            Header(card, "Slot", "Çıkış", "Konum", "Ters", "İşlev", "Min", "Trim", "Max");
+            Option[] outputs = OutputOptions();
+            Option[] functions = FunctionOptions();
             for (int slot = 1; slot <= SERVO_SLOTS; slot++)
             {
                 string s = "S" + slot + "_";
-                int output = (int) ParamValue(P(s + "CH"), 0);
-                card.Controls.Add(Caption("S" + slot));
-                card.Controls.Add(NumberCell(P(s + "CH"), 0, ConfigFBWXThrustVector.MAX_OUTPUTS, 1));
-                card.Controls.Add(NumberCell(P(s + "FUNCTION"), 0, 300, 1));
-                card.Controls.Add(Caption(output > 0 ? Base("SERVO" + output + "_FUNCTION") : "—"));
-                card.Controls.Add(NumberCell(P(s + "MIN"), 500, 2200, 1));
-                card.Controls.Add(NumberCell(P(s + "MAX"), 800, 2500, 1));
-                card.Controls.Add(NumberCell(P(s + "TRIM"), 500, 2500, 1));
+                card.Controls.Add(Caption(slot.ToString()));
+
+                ComboBox output = ChoiceCell(P(s + "CH"), outputs);
+                output.Width = 190;
+                card.Controls.Add(output);
+
+                var bar = new HorizontalProgressBar2();
+                bar.Minimum = 800;
+                bar.Maximum = 2200;
+                bar.Value = 800;
+                bar.DrawLabel = true;
+                bar.Size = new Size(130, 20);
+                bar.Margin = new Padding(3, 5, 3, 3);
+                bars.Add(bar);
+                card.Controls.Add(bar);
+
                 card.Controls.Add(FlagCell(P(s + "REVERSED")));
+
+                ComboBox function = ChoiceCell(P(s + "FUNCTION"), functions);
+                function.Width = 170;
+                card.Controls.Add(function);
+
+                card.Controls.Add(NumberCell(P(s + "MIN"), 800, 2200, 1));
+                card.Controls.Add(NumberCell(P(s + "TRIM"), 800, 2200, 1));
+                card.Controls.Add(NumberCell(P(s + "MAX"), 800, 2200, 1));
             }
-            Note(card, "İşlevler: 2 Flap · 4 Aileron · 19 Elevator · 21 Rudder · 24/25 Flaperon sol/sağ · " +
-                       "16/17 Diferansiyel spoiler sol/sağ · 77/78 Elevon sol/sağ · 79/80 V-kuyruk sol/sağ");
             check = Note(card, "");
             // room for the result of the check, which is written later
             check.MinimumSize = new Size(420, 48);
             check.Font = new Font(check.Font, FontStyle.Bold);
+            timer.Start();
+        }
+
+        /// <summary>Shows the output each slot is set to, as the aircraft drives it now</summary>
+        private void ShowPositions(object sender, EventArgs e)
+        {
+            try
+            {
+                for (int slot = 1; slot <= bars.Count; slot++)
+                {
+                    int output = (int) Current(P("S" + slot + "_CH"), 0);
+                    int pwm = 0;
+                    if (output > 0)
+                    {
+                        var property = typeof(CurrentState).GetProperty("ch" + output + "out");
+                        if (property != null)
+                        {
+                            pwm = (int) Convert.ToSingle(property.GetValue(MainV2.comPort.MAV.cs, null));
+                        }
+                    }
+                    HorizontalProgressBar2 bar = bars[slot - 1];
+                    bar.Value = Math.Max(bar.Minimum, Math.Min(bar.Maximum, pwm));
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        public void Deactivate()
+        {
+            timer.Stop();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                timer.Dispose();
+            }
+            base.Dispose(disposing);
         }
 
         protected override void Build()
         {
             Heading = "Uçuş profilleri — Düzenleyici";
             check = null;
+            timer.Stop();
+            bars.Clear();
 
             if (ConfigPlaneProfiles.ProfileCount() == 0)
             {
