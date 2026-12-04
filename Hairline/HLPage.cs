@@ -434,6 +434,35 @@ namespace MissionPlanner.Hairline
             return toggles;
         }
 
+        /// <summary>The choices the parameter descriptions give for a parameter; none when they are not there</summary>
+        protected static Option[] MetaOptions(string param)
+        {
+            var options = new List<Option>();
+            try
+            {
+                foreach (var pair in ParameterMetaDataRepository.GetParameterOptionsInt(param,
+                    MainV2.comPort.MAV.cs.firmware.ToString()))
+                {
+                    options.Add(new Option(pair.Key, pair.Value));
+                }
+            }
+            catch (Exception)
+            {
+            }
+            return options.ToArray();
+        }
+
+        /// <summary>A parameter chosen from the list its description gives, or typed as a number when it gives none</summary>
+        protected Control MetaChoice(Control parent, string label, string sub, string param)
+        {
+            Option[] options = MetaOptions(param);
+            if (options.Length > 0)
+            {
+                return Choice(parent, label, sub, param, options);
+            }
+            return Number(parent, label, sub, param, -1, 1000, 1, "");
+        }
+
         // ------------------------------------------------------------ reading and writing
 
         private void ShowStatus()

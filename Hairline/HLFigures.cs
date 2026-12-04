@@ -442,6 +442,60 @@ namespace MissionPlanner.Hairline
         }
     }
 
+    /// <summary>The six bands of the mode switch, the mode in each, and where the switch is now</summary>
+    public class HLModeBand : HLChart
+    {
+        private static readonly int[] edges = {900, 1231, 1361, 1491, 1621, 1750, 2100};
+        private readonly Func<int, string> name;
+        private readonly Func<double> pwm;
+
+        public HLModeBand(Func<int, string> name, Func<double> pwm)
+        {
+            this.name = name;
+            this.pwm = pwm;
+            Tall = 78;
+        }
+
+        /// <summary>The position of the switch, from 1, for an input; 0 when there is no input</summary>
+        public static int Position(double input)
+        {
+            if (input < 800)
+            {
+                return 0;
+            }
+            for (int i = 1; i < 6; i++)
+            {
+                if (input < edges[i])
+                {
+                    return i;
+                }
+            }
+            return 6;
+        }
+
+        protected override void Draw(Graphics g)
+        {
+            float left = 16, right = Width - 16, y = 34;
+            Func<double, float> at = v => left + (right - left) * (float) ((Math.Max(900, Math.Min(2100, v)) - 900) / 1200);
+            double input = pwm();
+            int now = Position(input);
+            for (int i = 0; i < 6; i++)
+            {
+                bool on = now == i + 1;
+                float a = at(edges[i]) + 3, b = at(edges[i + 1]) - 3;
+                HL.Stroke(g, on ? HL.Accent : HL.Mid, on ? 2f : 1.2f, a, y, b, y);
+                Label(g, (i + 1).ToString(), (a + b) / 2, y - 22, HL.Muted, StringAlignment.Center);
+                HL.Text_(g, name(i + 1), HL.Ui(8.5f), on ? HL.Text : HL.Muted, new RectangleF(a - 10, y + 12, b - a + 20, 18),
+                    StringAlignment.Center, StringAlignment.Near);
+            }
+            if (now > 0)
+            {
+                HL.Stroke(g, HL.Accent, 1, at(input), y - 8, at(input), y + 8);
+                HL.Ring(g, HL.Accent, at(input), y, 5);
+            }
+        }
+    }
+
     /// <summary>A small plate holding a caption and one control: a cell of the mode rail</summary>
     public class HLCell : HLControl
     {

@@ -174,7 +174,7 @@ namespace MissionPlanner.GCSViews
                         {
                             if (MainV2.DisplayConfiguration.displayBasicTuning)
                             {
-                                start = AddBackstageViewPage(typeof(ConfigArduplane), Strings.BasicTuning);
+                                start = AddBackstageViewPage(typeof(ConfigPlaneTuning), Strings.BasicTuning);
                             }
 
                             if (MainV2.DisplayConfiguration.displayExtendedTuning)

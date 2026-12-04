@@ -18,6 +18,8 @@ namespace MissionPlanner.Hairline
         /// <summary>The item which opens and closes the link</summary>
         public static ToolStripItem Connect;
 
+        private static bool lined;
+
         private static bool Connected()
         {
             try
@@ -82,6 +84,19 @@ namespace MissionPlanner.Hairline
             }
         }
 
+        protected override void OnRenderItemImage(ToolStripItemImageRenderEventArgs e)
+        {
+            base.OnRenderItemImage(e);
+            if (!(e.Item.Owner is ToolStripDropDown))
+            {
+                // an image which fills its item is not to break the line under the bar
+                using (var line = new Pen(HL.Line))
+                {
+                    e.Graphics.DrawLine(line, 0, e.Item.Height - 1, e.Item.Width, e.Item.Height - 1);
+                }
+            }
+        }
+
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
             ToolStripItem item = e.Item;
@@ -138,6 +153,37 @@ namespace MissionPlanner.Hairline
                     connection.BackgroundImage = null;
                     connection.BackColor = HL.Ground;
                     connection.ForeColor = HL.Text;
+                    foreach (Control inner in connection.Controls)
+                    {
+                        var list = inner as ComboBox;
+                        if (list != null)
+                        {
+                            list.FlatStyle = FlatStyle.Flat;
+                            list.BackColor = HL.Ground;
+                            list.ForeColor = HL.Text;
+                        }
+                        var link = inner as LinkLabel;
+                        if (link != null)
+                        {
+                            link.LinkColor = HL.Muted;
+                            link.ActiveLinkColor = HL.Text;
+                            link.VisitedLinkColor = HL.Muted;
+                            link.BackColor = HL.Ground;
+                        }
+                    }
+                    if (!lined)
+                    {
+                        // the line under the bar runs on under the lists as well
+                        lined = true;
+                        connection.Paint += delegate(object sender, PaintEventArgs e)
+                        {
+                            var host = (Control) sender;
+                            using (var line = new Pen(HL.Line))
+                            {
+                                e.Graphics.DrawLine(line, 0, host.Height - 1, host.Width, host.Height - 1);
+                            }
+                        };
+                    }
                 }
                 menu.Invalidate();
             }

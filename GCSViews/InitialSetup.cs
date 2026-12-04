@@ -76,6 +76,12 @@ namespace MissionPlanner.GCSViews
             get { return isConnected && MainV2.comPort.MAV.cs.firmware == Firmwares.ArduTracker; }
         }
 
+        /// <summary>A plane gets the flight mode and failsafe pages drawn in the hairline look</summary>
+        private static bool HairlinePlane()
+        {
+            return MainV2.comPort.MAV.cs.firmware == Firmwares.ArduPlane;
+        }
+
         public bool isCopter
         {
             get { return isConnected && MainV2.comPort.MAV.cs.firmware == Firmwares.ArduCopter2; }
@@ -212,7 +218,7 @@ namespace MissionPlanner.GCSViews
             }
             if (MainV2.DisplayConfiguration.displayServoOutput)
             {
-                AddBackstageViewPage(typeof(ConfigRadioOutput), "Servo Output", isConnected && gotAllParams, mand);
+                AddBackstageViewPage(typeof(ConfigServoOutputHL), "Servo Output", isConnected && gotAllParams, mand);
 
             }
             if (MainV2.DisplayConfiguration.displaySerialPorts)
@@ -225,11 +231,11 @@ namespace MissionPlanner.GCSViews
             }
             if (MainV2.DisplayConfiguration.displayFlightModes)
             {
-                AddBackstageViewPage(typeof(ConfigFlightModes), rm.GetString("backstageViewPageflmode.Text"), isConnected && gotAllParams, mand);
+                AddBackstageViewPage(HairlinePlane() ? typeof(ConfigPlaneFlightModes) : typeof(ConfigFlightModes), rm.GetString("backstageViewPageflmode.Text"), isConnected && gotAllParams, mand);
             }
             if (MainV2.DisplayConfiguration.displayFailSafe)
             {
-                AddBackstageViewPage(typeof(ConfigFailSafe), rm.GetString("backstageViewPagefs.Text"), isConnected && gotAllParams, mand);
+                AddBackstageViewPage(HairlinePlane() ? typeof(ConfigPlaneFailsafe) : typeof(ConfigFailSafe), rm.GetString("backstageViewPagefs.Text"), isConnected && gotAllParams, mand);
             }
 
             if ((isCopter || isQuadPlane) && MainV2.DisplayConfiguration.displayInitialParams)
