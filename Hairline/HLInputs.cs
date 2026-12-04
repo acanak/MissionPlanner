@@ -297,8 +297,15 @@ namespace MissionPlanner.Hairline
             Color edge = changed ? HL.Amber : (!Enabled ? HL.Line : (Focused ? HL.Mid : HL.Dim));
             HL.RoundRect(g, edge, 1, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Radius);
             Color ink = changed ? HL.Amber : (Enabled ? HL.Text : HL.Muted);
-            HL.Text_(g, Shown, HL.Ui(FaceSize), ink, new RectangleF(10, 0, Width - 32, Height), StringAlignment.Near,
-                StringAlignment.Center);
+            // one line: a name too long for the box is cut with an ellipsis
+            using (var brush = new SolidBrush(ink))
+            using (var format = new StringFormat())
+            {
+                format.LineAlignment = StringAlignment.Center;
+                format.FormatFlags = StringFormatFlags.NoWrap;
+                format.Trimming = StringTrimming.EllipsisCharacter;
+                g.DrawString(Shown, HL.Ui(FaceSize), brush, new RectangleF(10, 0, Width - 32, Height), format);
+            }
             float x = Width - 16, y = Height / 2f;
             using (var pen = new Pen(Enabled ? HL.Muted : HL.Dim, 1.2f))
             {
