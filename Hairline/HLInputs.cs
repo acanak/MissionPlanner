@@ -163,6 +163,9 @@ namespace MissionPlanner.Hairline
         public float FaceSize = 9;
         public event EventHandler SelectedIndexChanged;
 
+        /// <summary>False for a parameter the aircraft does not have: drawn dim and not to be opened</summary>
+        public bool Available = true;
+
         public HLCombo()
         {
             Height = 36;
@@ -238,7 +241,7 @@ namespace MissionPlanner.Hairline
 
         private void Open()
         {
-            if (!Enabled)
+            if (!Available)
             {
                 return;
             }
@@ -294,9 +297,9 @@ namespace MissionPlanner.Hairline
 
         protected override void Draw(Graphics g)
         {
-            Color edge = changed ? HL.Amber : (!Enabled ? HL.Line : (Focused ? HL.Mid : HL.Dim));
+            Color edge = changed ? HL.Amber : (!Available ? HL.Line : (Focused ? HL.Mid : HL.Dim));
             HL.RoundRect(g, edge, 1, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Radius);
-            Color ink = changed ? HL.Amber : (Enabled ? HL.Text : HL.Muted);
+            Color ink = changed ? HL.Amber : (Available ? HL.Text : HL.Muted);
             // one line: a name too long for the box is cut with an ellipsis
             using (var brush = new SolidBrush(ink))
             using (var format = new StringFormat())
@@ -307,7 +310,7 @@ namespace MissionPlanner.Hairline
                 g.DrawString(Shown, HL.Ui(FaceSize), brush, new RectangleF(10, 0, Width - 32, Height), format);
             }
             float x = Width - 16, y = Height / 2f;
-            using (var pen = new Pen(Enabled ? HL.Muted : HL.Dim, 1.2f))
+            using (var pen = new Pen(Available ? HL.Muted : HL.Dim, 1.2f))
             {
                 g.DrawLines(pen, new[] {new PointF(x - 4, y - 2), new PointF(x, y + 2), new PointF(x + 4, y - 2)});
             }
@@ -330,11 +333,15 @@ namespace MissionPlanner.Hairline
             FaceSize = 8.5f;
             Bounds = target.Bounds;
             Anchor = target.Anchor;
-            Enabled = target.Enabled;
+            Available = target.Enabled;
             target.Visible = false;
             target.SelectedIndexChanged += delegate { Invalidate(); };
             target.TextChanged += delegate { Invalidate(); };
-            target.EnabledChanged += delegate { Enabled = target.Enabled; };
+            target.EnabledChanged += delegate
+            {
+                Available = target.Enabled;
+                Invalidate();
+            };
             target.Parent.Controls.Add(this);
             BringToFront();
         }
@@ -392,6 +399,7 @@ namespace MissionPlanner.Hairline
         private readonly HLTextBox box = new HLTextBox();
         private double value;
         private bool changed;
+        private bool present = true;
         public double Minimum = 0;
         public double Maximum = 100;
         public double Step = 1;
@@ -452,9 +460,10 @@ namespace MissionPlanner.Hairline
 
         public bool Present
         {
-            get { return box.Enabled; }
+            get { return present; }
             set
             {
+                present = value;
                 box.Enabled = value;
                 Invalidate();
             }
@@ -516,7 +525,7 @@ namespace MissionPlanner.Hairline
 
         protected override void Draw(Graphics g)
         {
-            HL.RoundRect(g, changed ? HL.Amber : (box.Enabled ? HL.Dim : HL.Line), 1,
+            HL.RoundRect(g, changed ? HL.Amber : (present ? HL.Dim : HL.Line), 1,
                 new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 10);
         }
     }
@@ -530,6 +539,9 @@ namespace MissionPlanner.Hairline
         public bool Divider = true;
         public bool Compact;
         public event EventHandler CheckedChanged;
+
+        /// <summary>False for a parameter the aircraft does not have</summary>
+        public bool Available = true;
 
         public HLToggle(string text, string sub)
         {
@@ -572,7 +584,7 @@ namespace MissionPlanner.Hairline
 
         private void Flip()
         {
-            if (!Enabled)
+            if (!Available)
             {
                 return;
             }
@@ -620,14 +632,14 @@ namespace MissionPlanner.Hairline
             }
             float x = Compact ? (Width - 34) / 2f : 0;
             float y = (Height - 20) / 2f;
-            Color tone = !Enabled ? HL.Line : (on ? HL.Accent : HL.Dim);
+            Color tone = !Available ? HL.Line : (on ? HL.Accent : HL.Dim);
             HL.RoundRect(g, Focused ? HL.Bright : tone, 1, new RectangleF(x + 0.5f, y + 0.5f, 33, 19), 10);
             HL.Dot(g, tone, x + (on ? 24 : 10), y + 10, 6);
             if (Compact)
             {
                 return;
             }
-            Color ink = changed ? HL.Amber : (Enabled ? HL.Text : HL.Muted);
+            Color ink = changed ? HL.Amber : (Available ? HL.Text : HL.Muted);
             if (string.IsNullOrEmpty(Sub))
             {
                 HL.Text_(g, Text, HL.Ui(9), ink, new RectangleF(46, 0, Width - 46, Height), StringAlignment.Near,
@@ -895,7 +907,7 @@ namespace MissionPlanner.Hairline
             HL.Stroke(g, HL.Line, 1, 0, 0.5f, Width, 0.5f);
             float textWidth = Width * 0.52f - 8;
             float y = 10;
-            HL.Text_(g, Text, HL.Ui(9), Box.Enabled ? HL.Text : HL.Muted, new RectangleF(0, y, textWidth, 18),
+            HL.Text_(g, Text, HL.Ui(9), Box.Available ? HL.Text : HL.Muted, new RectangleF(0, y, textWidth, 18),
                 StringAlignment.Near, StringAlignment.Near);
             y += 18;
             if (!string.IsNullOrEmpty(Sub))
@@ -904,7 +916,7 @@ namespace MissionPlanner.Hairline
                     StringAlignment.Near);
                 y += 15;
             }
-            HL.Text_(g, Box.Enabled ? Param : Param + "  ·  uçakta yok", HL.Mono(7.5f), HL.Muted,
+            HL.Text_(g, Box.Available ? Param : Param + "  ·  uçakta yok", HL.Mono(7.5f), HL.Muted,
                 new RectangleF(0, y + 1, textWidth, 16), StringAlignment.Near, StringAlignment.Near);
         }
     }

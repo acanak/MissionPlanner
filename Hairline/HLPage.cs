@@ -323,7 +323,7 @@ namespace MissionPlanner.Hairline
                 box.SelectedItem = unknown;
             };
             entry.Mark = delegate(bool changed) { box.Changed = changed; };
-            entry.Enable = delegate(bool present) { box.Enabled = present; };
+            entry.Enable = delegate(bool present) { box.Available = present; };
             box.SelectedIndexChanged += delegate { Edited(entry); };
             return box;
         }
@@ -359,7 +359,7 @@ namespace MissionPlanner.Hairline
             entry.Mark = delegate(bool changed) { box.Changed = changed; };
             entry.Enable = delegate(bool present)
             {
-                box.Enabled = present;
+                box.Available = present;
                 row.Invalidate();
             };
             box.SelectedIndexChanged += delegate { Edited(entry); };
@@ -373,7 +373,7 @@ namespace MissionPlanner.Hairline
             entry.Read = delegate { return toggle.Checked ? 1 : 0; };
             entry.Show = delegate(double value) { toggle.Checked = value > 0.5; };
             entry.Mark = delegate(bool changed) { toggle.Changed = changed; };
-            entry.Enable = delegate(bool present) { toggle.Enabled = present; };
+            entry.Enable = delegate(bool present) { toggle.Available = present; };
             toggle.CheckedChanged += delegate { Edited(entry); };
             return toggle;
         }
@@ -394,7 +394,7 @@ namespace MissionPlanner.Hairline
             entry.Read = delegate { return toggle.Checked ? on : 0; };
             entry.Show = delegate(double value) { toggle.Checked = value > 0.5; };
             entry.Mark = delegate(bool changed) { toggle.Changed = changed; };
-            entry.Enable = delegate(bool present) { toggle.Enabled = present; };
+            entry.Enable = delegate(bool present) { toggle.Available = present; };
             toggle.CheckedChanged += delegate { Edited(entry); };
             parent.Controls.Add(toggle);
             return toggle;
@@ -454,7 +454,7 @@ namespace MissionPlanner.Hairline
             {
                 foreach (HLToggle toggle in toggles)
                 {
-                    toggle.Enabled = present;
+                    toggle.Available = present;
                 }
             };
             for (int i = 0; i < names.Length; i++)
