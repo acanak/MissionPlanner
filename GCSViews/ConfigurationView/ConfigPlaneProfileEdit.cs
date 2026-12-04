@@ -154,6 +154,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             Note(card, "İşlevler: 2 Flap · 4 Aileron · 19 Elevator · 21 Rudder · 24/25 Flaperon sol/sağ · " +
                        "16/17 Diferansiyel spoiler sol/sağ · 77/78 Elevon sol/sağ · 79/80 V-kuyruk sol/sağ");
             check = Note(card, "");
+            // room for the result of the check, which is written later
+            check.MinimumSize = new Size(420, 48);
             check.Font = new Font(check.Font, FontStyle.Bold);
         }
 

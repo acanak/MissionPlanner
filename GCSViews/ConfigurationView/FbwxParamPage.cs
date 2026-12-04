@@ -23,6 +23,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             public double Loaded;
             public bool Present;
             public Color Normal;
+            public Label Flag;
         }
 
         public class Option
@@ -138,11 +139,11 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
             foreach (var row in rows)
             {
-                row.Normal = row.Editor.BackColor;
+                row.Normal = row.Flag != null ? row.Flag.ForeColor : row.Editor.BackColor;
             }
-            SizeCards();
             ShowStatus();
             ValuesChanged();
+            SizeCards();
         }
 
         /// <summary>
@@ -430,6 +431,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             // above the rows of the card
             var stack = card.Parent;
             var name = Caption(param);
+            row.Flag = name;
             stack.Controls.Add(name);
             stack.Controls.SetChildIndex(name, stack.Controls.IndexOf(card));
             stack.Controls.Add(panel);
@@ -455,7 +457,16 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private static void Mark(Row row)
         {
-            row.Editor.BackColor = Changed(row) ? ChangedColor : row.Normal;
+            Color color = Changed(row) ? ChangedColor : row.Normal;
+            if (row.Flag != null)
+            {
+                // a list of check boxes is marked on its name
+                row.Flag.ForeColor = color;
+            }
+            else
+            {
+                row.Editor.BackColor = color;
+            }
         }
 
         private void Edited(Row row)
