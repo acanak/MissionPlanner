@@ -214,7 +214,7 @@ namespace MissionPlanner.GCSViews
             }
             if (MainV2.DisplayConfiguration.displayRadioCalibration)
             {
-                AddBackstageViewPage(typeof(ConfigRadioInput), rm.GetString("backstageViewPageradio.Text"), isConnected && gotAllParams, mand);
+                AddBackstageViewPage(typeof(ConfigRadioInputHL), rm.GetString("backstageViewPageradio.Text"), isConnected && gotAllParams, mand);
             }
             if (MainV2.DisplayConfiguration.displayServoOutput)
             {

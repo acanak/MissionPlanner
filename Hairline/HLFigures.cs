@@ -442,6 +442,102 @@ namespace MissionPlanner.Hairline
         }
     }
 
+    /// <summary>A radio channel: its name, where its input is now, and the least and most seen while calibrating</summary>
+    public class HLChannelBar : HLControl
+    {
+        public int Number;
+        public int Input;
+        public int Least;
+        public int Most;
+
+        public HLChannelBar(int number, string name)
+        {
+            Number = number;
+            Text = name;
+        }
+
+        public override int Measure(int width)
+        {
+            return 34;
+        }
+
+        /// <summary>Shows new values, painting only when one has changed</summary>
+        public void Show(int input, int least, int most)
+        {
+            if (input != Input || least != Least || most != Most)
+            {
+                Input = input;
+                Least = least;
+                Most = most;
+                Invalidate();
+            }
+        }
+
+        protected override void Draw(Graphics g)
+        {
+            HL.Stroke(g, HL.Line, 1, 0, 0.5f, Width, 0.5f);
+            float mid = Height / 2f, left = Math.Min(170, Width * 0.3f), right = Width - 56;
+            HL.Text_(g, Number.ToString(), HL.Mono(7.5f), HL.Muted, new RectangleF(0, 0, 24, Height), StringAlignment.Near,
+                StringAlignment.Center);
+            HL.Text_(g, Text, HL.Ui(9), HL.Text, new RectangleF(26, 0, left - 30, Height), StringAlignment.Near,
+                StringAlignment.Center);
+            Func<double, float> at = v => left + (right - left) * (float) ((Math.Max(800, Math.Min(2200, v)) - 800) / 1400);
+            HL.Stroke(g, HL.Dim, 1, left, mid, right, mid);
+            bool live = Input >= 800;
+            if (Most > Least && Least >= 800)
+            {
+                HL.Stroke(g, HL.Mid, 1.2f, at(Least), mid, at(Most), mid);
+                HL.Stroke(g, HL.Amber, 1, at(Least), mid - 6, at(Least), mid + 6);
+                HL.Stroke(g, HL.Amber, 1, at(Most), mid - 6, at(Most), mid + 6);
+            }
+            if (live)
+            {
+                HL.Ring(g, HL.Accent, at(Input), mid, 4.5f);
+            }
+            HL.Text_(g, live ? Input.ToString() : "—", HL.Mono(8), live ? HL.Text : HL.Muted, new RectangleF(right, 0, 56, Height),
+                StringAlignment.Far, StringAlignment.Center);
+        }
+    }
+
+    /// <summary>A stick of the transmitter seen from above: where it is held, from -1 to 1 on each axis</summary>
+    public class HLGimbal : HLControl
+    {
+        private float across, up;
+
+        public HLGimbal()
+        {
+            Size = new Size(130, 130);
+        }
+
+        public override int Measure(int width)
+        {
+            return 130;
+        }
+
+        public void Show(float x, float y)
+        {
+            x = Math.Max(-1, Math.Min(1, x));
+            y = Math.Max(-1, Math.Min(1, y));
+            if (Math.Abs(x - across) > 0.01f || Math.Abs(y - up) > 0.01f)
+            {
+                across = x;
+                up = y;
+                Invalidate();
+            }
+        }
+
+        protected override void Draw(Graphics g)
+        {
+            float side = Math.Min(Width, Height) - 10, cx = Width / 2f, cy = Height / 2f, reach = side / 2 - 12;
+            HL.RoundRect(g, HL.Dim, 1, new RectangleF(cx - side / 2, cy - side / 2, side, side), 14);
+            HL.Stroke(g, HL.Line, 1, cx, cy - side / 2 + 6, cx, cy + side / 2 - 6);
+            HL.Stroke(g, HL.Line, 1, cx - side / 2 + 6, cy, cx + side / 2 - 6, cy);
+            float x = cx + across * reach, y = cy - up * reach;
+            HL.Stroke(g, HL.Mid, 1, cx, cy, x, y);
+            HL.Ring(g, HL.Accent, x, y, 7);
+        }
+    }
+
     /// <summary>The six bands of the mode switch, the mode in each, and where the switch is now</summary>
     public class HLModeBand : HLChart
     {
