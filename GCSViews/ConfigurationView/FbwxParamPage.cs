@@ -312,6 +312,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 editor.Value = shown;
             };
             editor.ValueChanged += delegate { Edited(row); };
+            // a typed value is not reported until the editor is left: read it as it is typed
+            editor.KeyUp += delegate { Edited(row); };
             rows.Add(row);
             return editor;
         }
