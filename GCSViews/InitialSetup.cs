@@ -237,7 +237,8 @@ namespace MissionPlanner.GCSViews
             }
             if (MainV2.DisplayConfiguration.displaySerialPorts)
             {
-                AddBackstageViewPage(typeof(ConfigSerial), rm.GetString("backstageViewPageSerial.Text"), isConnected && gotAllParams, mand);
+                AddBackstageViewPage(typeof(ConfigSerialHL), rm.GetString("backstageViewPageSerial.Text"), isConnected && gotAllParams, mand);
+                AddBackstageViewPage(typeof(ConfigSerial), rm.GetString("backstageViewPageSerial.Text") + " (classic)", isConnected && gotAllParams, mand);
             }
             if (MainV2.DisplayConfiguration.displayEscCalibration)
             {
@@ -287,8 +288,9 @@ namespace MissionPlanner.GCSViews
 
             if (MainV2.DisplayConfiguration.displayBattMonitor)
             {
-                AddBackstageViewPage(typeof(ConfigBatteryMonitoring), rm.GetString("backstageViewPagebatmon.Text"), isConnected && gotAllParams, opt);
-                AddBackstageViewPage(typeof(ConfigBatteryMonitoring2), rm.GetString("backstageViewPageBatt2.Text"), isConnected && gotAllParams, opt);
+                AddBackstageViewPage(typeof(ConfigBatteryHL), rm.GetString("backstageViewPagebatmon.Text"), isConnected && gotAllParams, opt);
+                AddBackstageViewPage(typeof(ConfigBattery2HL), rm.GetString("backstageViewPageBatt2.Text"), isConnected && gotAllParams, opt);
+                AddBackstageViewPage(typeof(ConfigBatteryMonitoring), rm.GetString("backstageViewPagebatmon.Text") + " (classic)", isConnected && gotAllParams, opt);
             }
             if (MainV2.DisplayConfiguration.displayCAN)
             {

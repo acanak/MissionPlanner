@@ -23,11 +23,126 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         private bool startup;
         static temp temp;
 
+        // ------------------------------------------------------------ hairline look
+        // The settings are the controls which were here, put in plates by what
+        // they are for, each with a small name. What they do is unchanged.
+
+        private MissionPlanner.Hairline.HLHostPage hairline;
+
+        private void HairlineLayout()
+        {
+            hairline = new MissionPlanner.Hairline.HLHostPage();
+            hairline.Title = "Planner ayarları";
+            hairline.Sub = "Mission Planner'ın kendi ayarları";
+            hairline.Content = BuildHairline;
+            hairline.Dock = DockStyle.Fill;
+            // only once: the page takes the controls into itself
+            hairline.Activate();
+            // what is left is the earlier names of the settings and the choice of theme: out of sight
+            foreach (Control old in Controls)
+            {
+                old.Visible = false;
+            }
+            Controls.Add(hairline);
+            hairline.BringToFront();
+            VisibleChanged += delegate { hairline.Later(); };
+        }
+
+        private MissionPlanner.Hairline.HLFlow hlRow;
+
+        private MissionPlanner.Hairline.HLPlate HlPlate(MissionPlanner.Hairline.HLStack page, string title)
+        {
+            var plate = new MissionPlanner.Hairline.HLPlate(title);
+            page.Controls.Add(plate);
+            hlRow = new MissionPlanner.Hairline.HLFlow();
+            hlRow.Gap = 16;
+            plate.Controls.Add(hlRow);
+            return plate;
+        }
+
+        private void HlField(string name, Control control, int width)
+        {
+            hlRow.Controls.Add(new MissionPlanner.Hairline.HLField(name, control, width));
+            MissionPlanner.Hairline.HLSkin.Apply(control);
+        }
+
+        private void HlCheck(params CheckBox[] checks)
+        {
+            foreach (CheckBox check in checks)
+            {
+                check.AutoSize = false;
+                int wide = TextRenderer.MeasureText(check.Text, check.Font).Width + 34;
+                hlRow.Controls.Add(new MissionPlanner.Hairline.HLField("", check, Math.Max(90, wide)));
+                check.Height = 22;
+                MissionPlanner.Hairline.HLSkin.Apply(check);
+            }
+        }
+
+        private void HlButton(params Control[] buttons)
+        {
+            foreach (Control button in buttons)
+            {
+                button.AutoSize = false;
+                button.Height = 26;
+                int wide = TextRenderer.MeasureText(button.Text, button.Font).Width + 34;
+                hlRow.Controls.Add(new MissionPlanner.Hairline.HLField("", button, Math.Max(90, wide)));
+                MissionPlanner.Hairline.HLSkin.Apply(button);
+            }
+        }
+
+        private void BuildHairline(MissionPlanner.Hairline.HLStack page)
+        {
+            HlPlate(page, "Dil ve birimler");
+            HlField("Arayüz dili", CMB_language, 220);
+            HlField("Mesafe", CMB_distunits, 140);
+            HlField("İrtifa", CMB_altunits, 140);
+            HlField("Hız", CMB_speedunits, 180);
+            HlField("Düzen", CMB_Layout, 150);
+
+            HlPlate(page, "Bağlantı ve telemetri");
+            HlField("Attitude hızı", CMB_rateattitude, 96);
+            HlField("Konum hızı", CMB_rateposition, 96);
+            HlField("Durum hızı", CMB_ratestatus, 96);
+            HlField("RC hızı", CMB_raterc, 96);
+            HlField("Sensör hızı", CMB_ratesensors, 96);
+            HlField("GCS ID", num_gcsid, 80);
+            HlCheck(CHK_resetapmonconnect, CHK_rtsresetesp32, CHK_loadwponconnect, CHK_params_bg, chk_norcreceiver,
+                CHK_AutoParamCommit);
+
+            HlPlate(page, "Harita ve uçak simgesi");
+            HlField("İz uzunluğu", NUM_tracklength, 100);
+            HlField("Çizgi uzunluğu", num_linelength, 100);
+            HlField("Pasif uçaklar", cmb_secondarydisplaystyle, 150);
+            HlField("Harita erişimi", CMB_mapCache, 170);
+            HlButton(BUT_mapCacheDir);
+            HlCheck(CHK_maprotation, CHK_disttohomeflightdata, chk_displaycog, chk_displayheading, chk_displaynavbearing,
+                chk_displayradius, chk_displaytarget, chk_displaytooltip, CHK_showairports, chk_ADSB, chk_shownofly, chk_tfr);
+
+            HlPlate(page, "Konuşma");
+            HlCheck(CHK_enablespeech);
+            HlField("Önem düzeyi", CMB_severity, 160);
+            HlCheck(CHK_speechwaypoint, CHK_speechmode, CHK_speechcustom, CHK_speechbattery, CHK_speechaltwarning,
+                CHK_speecharmdisarm, CHK_speechlowspeed, CHK_speechArmedOnly);
+
+            HlPlate(page, "Video ve HUD");
+            HlField("Video aygıtı", CMB_videosources, 260);
+            HlField("Video biçimi", CMB_videoresolutions, 260);
+            HlButton(BUT_videostart, BUT_videostop);
+            HlField("OSD rengi", CMB_osdcolor, 170);
+            HlCheck(CHK_hudshow, CHK_GDIPlus);
+
+            HlPlate(page, "Kayıt ve diğer");
+            HlField("Günlük klasörü", txt_log_dir, 380);
+            HlButton(BUT_logdirbrowse, BUT_Joystick, BUT_Vario);
+            HlCheck(CHK_Password, chk_analytics, CHK_beta, chk_slowMachine, CHK_mavdebug, chk_temp);
+        }
+
         public ConfigPlanner()
         {
             startup = true;
 
             InitializeComponent();
+            HairlineLayout();
             CMB_Layout.Items.Add(DisplayNames.Basic);
             CMB_Layout.Items.Add(DisplayNames.Advanced);
             CMB_Layout.Items.Add(DisplayNames.Custom);
@@ -55,6 +170,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         public void Activate()
         {
             startup = true; // flag to ignore changes while we programatically populate controls
+            if (hairline != null)
+                hairline.Later();
             if (MainV2.DisplayConfiguration.displayName == DisplayNames.Advanced)
             {
                 CMB_Layout.SelectedIndex = 1;

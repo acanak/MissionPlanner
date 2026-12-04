@@ -762,6 +762,12 @@ namespace MissionPlanner.Hairline
             }
         }
 
+        /// <summary>Puts a value in the box as if it had been typed there, and tells those who listen</summary>
+        public void Enter(double typed)
+        {
+            Set(typed, true);
+        }
+
         /// <summary>Shows a value read from the aircraft. A value outside the range widens the range.</summary>
         public void Load(double loaded)
         {

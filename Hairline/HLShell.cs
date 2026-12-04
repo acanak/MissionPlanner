@@ -123,6 +123,7 @@ namespace MissionPlanner.Hairline
         /// </summary>
         public static void Style(MenuStrip menu, ToolStripItem connect, ToolStripItem[] screens, Control connection)
         {
+            HLDropRenderer.Use();
             try
             {
                 Connect = connect;
@@ -196,6 +197,124 @@ namespace MissionPlanner.Hairline
             catch (Exception)
             {
                 // the bar keeps the look it had
+            }
+        }
+    }
+
+    /// <summary>
+    /// Menus which open under the pointer or drop from another menu, in the
+    /// hairline look: the ground, a thin edge, the entry under the pointer on
+    /// a slightly lighter band, ticks and arrows in the accent.
+    /// </summary>
+    public class HLDropRenderer : ToolStripRenderer
+    {
+        private static bool used;
+
+        /// <summary>Has every menu which names no renderer of its own drawn here</summary>
+        public static void Use()
+        {
+            if (used)
+            {
+                return;
+            }
+            used = true;
+            try
+            {
+                ToolStripManager.Renderer = new HLDropRenderer();
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            using (var ground = new SolidBrush(HL.Ground))
+            {
+                e.Graphics.FillRectangle(ground, e.AffectedBounds);
+            }
+        }
+
+        protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
+        {
+            using (var ground = new SolidBrush(HL.Ground))
+            {
+                e.Graphics.FillRectangle(ground, e.AffectedBounds);
+            }
+        }
+
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+            using (var edge = new Pen(HL.Dim))
+            {
+                e.Graphics.DrawRectangle(edge, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+            }
+        }
+
+        private static void Band(ToolStripItemRenderEventArgs e)
+        {
+            bool lit = e.Item.Enabled && (e.Item.Selected || e.Item.Pressed);
+            using (var back = new SolidBrush(lit ? HL.Line : HL.Ground))
+            {
+                e.Graphics.FillRectangle(back, 2, 0, e.Item.Width - 4, e.Item.Height);
+            }
+        }
+
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+        {
+            Band(e);
+        }
+
+        protected override void OnRenderButtonBackground(ToolStripItemRenderEventArgs e)
+        {
+            Band(e);
+        }
+
+        protected override void OnRenderDropDownButtonBackground(ToolStripItemRenderEventArgs e)
+        {
+            Band(e);
+        }
+
+        protected override void OnRenderLabelBackground(ToolStripItemRenderEventArgs e)
+        {
+        }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = !e.Item.Enabled ? HL.Dim : (e.Item.Selected || e.Item.Pressed ? HL.Bright : HL.Text);
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+        {
+            using (var line = new Pen(HL.Line))
+            {
+                if (e.Vertical)
+                {
+                    e.Graphics.DrawLine(line, e.Item.Width / 2, 4, e.Item.Width / 2, e.Item.Height - 4);
+                }
+                else
+                {
+                    e.Graphics.DrawLine(line, 8, e.Item.Height / 2, e.Item.Width - 8, e.Item.Height / 2);
+                }
+            }
+        }
+
+        protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
+        {
+            e.ArrowColor = e.Item != null && !e.Item.Enabled ? HL.Dim : HL.Muted;
+            base.OnRenderArrow(e);
+        }
+
+        protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+        {
+            // a tick in the accent
+            Rectangle r = e.ImageRectangle;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            float cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f;
+            using (var pen = new Pen(HL.Accent, 1.6f))
+            {
+                e.Graphics.DrawLines(pen, new[] {new PointF(cx - 4, cy), new PointF(cx - 1, cy + 3), new PointF(cx + 4.5f, cy - 3.5f)});
             }
         }
     }
