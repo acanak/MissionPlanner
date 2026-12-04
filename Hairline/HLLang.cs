@@ -34,8 +34,8 @@ namespace MissionPlanner.Hairline
             foreach (var pair in words)
             {
                 string key = pair.Key;
-                // a piece which is joined to a number or a name when it is shown
-                if (key.Length > 3 && (key != key.Trim() || key.StartsWith(". ") || key.StartsWith(": ")))
+                // a piece which is joined to a number or a name when it is shown, or a sentence joined to another
+                if ((key.Length > 3 && (key != key.Trim() || key.StartsWith(". ") || key.StartsWith(": "))) || key.Length >= 20)
                 {
                     table.Parts.Add(pair);
                 }
