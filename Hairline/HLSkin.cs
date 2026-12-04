@@ -302,8 +302,16 @@ namespace MissionPlanner.Hairline
                     Rectangle r = tabs.GetTabRect(i);
                     bool shown = i == tabs.SelectedIndex;
                     under = Math.Max(under, r.Bottom);
-                    HL.Text_(g, tabs.TabPages[i].Text, HL.Ui(8.5f), shown ? HL.Bright : HL.Muted,
-                        new RectangleF(r.X, r.Y, r.Width, r.Height), StringAlignment.Center, StringAlignment.Center);
+                    using (var brush = new SolidBrush(shown ? HL.Bright : HL.Muted))
+                    using (var format = new StringFormat())
+                    {
+                        // one line: a name too long for its tab is cut, not broken in two
+                        format.Alignment = StringAlignment.Center;
+                        format.LineAlignment = StringAlignment.Center;
+                        format.FormatFlags = StringFormatFlags.NoWrap;
+                        format.Trimming = StringTrimming.EllipsisCharacter;
+                        g.DrawString(tabs.TabPages[i].Text, HL.Ui(8.5f), brush, new RectangleF(r.X, r.Y, r.Width, r.Height), format);
+                    }
                     if (shown)
                     {
                         HL.Stroke(g, HL.Accent, 2, r.Left + 5, r.Bottom - 1.5f, r.Right - 5, r.Bottom - 1.5f);

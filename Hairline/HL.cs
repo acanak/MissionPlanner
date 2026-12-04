@@ -489,13 +489,19 @@ namespace MissionPlanner.Hairline
         }
     }
 
+    /// <summary>A list which scrolls itself when the wheel is turned over it</summary>
+    public interface IHLWheel
+    {
+        void Wheel(int delta);
+    }
+
     /// <summary>
     /// The part of a page which scrolls. It moves what it holds itself and
     /// shows where the page stands with a thin line at its right edge, so no
     /// scroll bar of the system is drawn.
     /// </summary>
     [MissionPlanner.Utilities.PreventTheming]
-    public class HLScrollPanel : Panel
+    public class HLScrollPanel : Panel, IMessageFilter
     {
         private class Thumb : HLControl
         {
@@ -597,6 +603,75 @@ namespace MissionPlanner.Hairline
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             ScrollTo(Offset - Math.Sign(e.Delta) * 96);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Application.AddMessageFilter(this);
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            Application.RemoveMessageFilter(this);
+            base.OnHandleDestroyed(e);
+        }
+
+        /// <summary>
+        /// The wheel turns the page whichever control the pointer is over. A list
+        /// under the pointer which scrolls itself is turned in place of the page.
+        /// </summary>
+        public bool PreFilterMessage(ref Message m)
+        {
+            const int WheelMessage = 0x020A;
+            if (m.Msg != WheelMessage || IsDisposed || !Visible)
+            {
+                return false;
+            }
+            try
+            {
+                Form form = FindForm();
+                if (form == null || Form.ActiveForm != form)
+                {
+                    return false;
+                }
+                Point screen = Cursor.Position;
+                if (!RectangleToScreen(ClientRectangle).Contains(screen))
+                {
+                    return false;
+                }
+                int delta = unchecked((short) ((m.WParam.ToInt64() >> 16) & 0xffff));
+                if (delta == 0)
+                {
+                    return false;
+                }
+                Control at = this;
+                for (int depth = 0; depth < 24; depth++)
+                {
+                    Control child = at.GetChildAtPoint(at.PointToClient(screen), GetChildAtPointSkip.Invisible);
+                    if (child == null)
+                    {
+                        break;
+                    }
+                    at = child;
+                    var wheel = at as IHLWheel;
+                    if (wheel != null)
+                    {
+                        wheel.Wheel(delta);
+                        return true;
+                    }
+                    if (at is HLScrollPanel)
+                    {
+                        return false;
+                    }
+                }
+                ScrollTo(Offset - Math.Sign(delta) * 96);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
     }
 }

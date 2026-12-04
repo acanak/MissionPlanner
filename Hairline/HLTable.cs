@@ -70,7 +70,7 @@ namespace MissionPlanner.Hairline
     }
 
     /// <summary>A list of names with a count beside each, one of them chosen; it scrolls with the wheel</summary>
-    public class HLList : HLControl
+    public class HLList : HLControl, IHLWheel
     {
         public readonly List<string> Names = new List<string>();
         public readonly List<string> Counts = new List<string>();
@@ -111,6 +111,11 @@ namespace MissionPlanner.Hairline
         {
             base.OnMouseWheel(e);
             Scroll(-Math.Sign(e.Delta) * Row * 3);
+        }
+
+        public void Wheel(int delta)
+        {
+            Scroll(-Math.Sign(delta) * Row * 3);
         }
 
         protected override void OnMouseEnter(EventArgs e)
@@ -189,7 +194,7 @@ namespace MissionPlanner.Hairline
     /// list costs nothing, and has one box which is put over the value which
     /// is being typed.
     /// </summary>
-    public class HLParamTable : HLControl
+    public class HLParamTable : HLControl, IHLWheel
     {
         private const int Row = 34, Head = 26;
         private readonly HLTextBox editor = new HLTextBox();
@@ -270,6 +275,11 @@ namespace MissionPlanner.Hairline
         {
             base.OnMouseWheel(e);
             Scroll(top - Math.Sign(e.Delta) * Row * 3);
+        }
+
+        public void Wheel(int delta)
+        {
+            Scroll(top - Math.Sign(delta) * Row * 3);
         }
 
         protected override void OnMouseEnter(EventArgs e)

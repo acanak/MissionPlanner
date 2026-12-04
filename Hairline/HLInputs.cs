@@ -15,9 +15,172 @@ namespace MissionPlanner.Hairline
     [PreventTheming]
     internal class HLDropForm : Form
     {
-        [PreventTheming]
-        private class Rows : ListBox
+        /// <summary>The rows of the list, drawn here, with a thin line at the right when there are more than fit</summary>
+        private class Rows : HLControl
         {
+            public const int Row = 26;
+            public string[] Texts = new string[0];
+            public int Selected = -1;
+            public Action<int> Picked;
+            public Action Cancelled;
+            private int hover = -1;
+            private int top;
+            private bool held;
+            private int grab;
+
+            public Rows()
+            {
+                TabStop = true;
+            }
+
+            private int Most
+            {
+                get { return Math.Max(0, Texts.Length * Row - Height); }
+            }
+
+            private float Long
+            {
+                get { return Math.Max(24f, Height * (float) Height / Math.Max(1, Texts.Length * Row)); }
+            }
+
+            private float At
+            {
+                get { return Most == 0 ? 0 : (Height - Long) * top / (float) Most; }
+            }
+
+            private void To(int to)
+            {
+                top = Math.Max(0, Math.Min(Most, to));
+                Invalidate();
+            }
+
+            /// <summary>Brings a row into sight</summary>
+            public void Reveal(int index)
+            {
+                if (index < 0)
+                {
+                    return;
+                }
+                if (index * Row < top)
+                {
+                    To(index * Row);
+                }
+                else if ((index + 1) * Row > top + Height)
+                {
+                    To((index + 1) * Row - Height);
+                }
+            }
+
+            protected override void OnResize(EventArgs e)
+            {
+                base.OnResize(e);
+                Reveal(Selected);
+            }
+
+            protected override void Draw(Graphics g)
+            {
+                for (int i = Math.Max(0, top / Row); i < Texts.Length && i * Row - top < Height; i++)
+                {
+                    float y = i * Row - top;
+                    bool on = i == Selected || i == hover;
+                    if (on)
+                    {
+                        using (var back = new SolidBrush(HL.Line))
+                        {
+                            g.FillRectangle(back, 0, y, Width, Row);
+                        }
+                    }
+                    HL.Text_(g, Texts[i], HL.Ui(9), i == Selected ? HL.Bright : HL.Text, new RectangleF(10, y, Width - 24, Row),
+                        StringAlignment.Near, StringAlignment.Center);
+                }
+                if (Most > 0)
+                {
+                    HL.Stroke(g, held ? HL.Text : HL.Mid, 3, Width - 5.5f, At + 3, Width - 5.5f, At + Long - 3);
+                }
+            }
+
+            protected override void OnMouseDown(MouseEventArgs e)
+            {
+                base.OnMouseDown(e);
+                if (Most > 0 && e.X >= Width - 12)
+                {
+                    if (e.Y < At || e.Y > At + Long)
+                    {
+                        To((int) ((e.Y - Long / 2) / Math.Max(1f, Height - Long) * Most));
+                    }
+                    held = true;
+                    grab = e.Y - (int) At;
+                }
+            }
+
+            protected override void OnMouseMove(MouseEventArgs e)
+            {
+                base.OnMouseMove(e);
+                if (held)
+                {
+                    To((int) ((e.Y - grab) / Math.Max(1f, Height - Long) * Most));
+                    return;
+                }
+                int over = (e.Y + top) / Row;
+                if (over != hover)
+                {
+                    hover = over;
+                    Invalidate();
+                }
+            }
+
+            protected override void OnMouseLeave(EventArgs e)
+            {
+                base.OnMouseLeave(e);
+                hover = -1;
+                Invalidate();
+            }
+
+            protected override void OnMouseUp(MouseEventArgs e)
+            {
+                base.OnMouseUp(e);
+                if (held)
+                {
+                    held = false;
+                    Invalidate();
+                    return;
+                }
+                int index = (e.Y + top) / Row;
+                if (e.Button == MouseButtons.Left && index >= 0 && index < Texts.Length && Picked != null)
+                {
+                    Picked(index);
+                }
+            }
+
+            protected override void OnMouseWheel(MouseEventArgs e)
+            {
+                To(top - Math.Sign(e.Delta) * Row * 3);
+            }
+
+            protected override bool IsInputKey(Keys keyData)
+            {
+                return keyData == Keys.Up || keyData == Keys.Down || keyData == Keys.Enter || keyData == Keys.Escape ||
+                       base.IsInputKey(keyData);
+            }
+
+            protected override void OnKeyDown(KeyEventArgs e)
+            {
+                base.OnKeyDown(e);
+                if (e.KeyCode == Keys.Down || e.KeyCode == Keys.Up)
+                {
+                    Selected = Math.Max(0, Math.Min(Texts.Length - 1, Selected + (e.KeyCode == Keys.Down ? 1 : -1)));
+                    Reveal(Selected);
+                    Invalidate();
+                }
+                else if (e.KeyCode == Keys.Enter && Selected >= 0 && Picked != null)
+                {
+                    Picked(Selected);
+                }
+                else if (e.KeyCode == Keys.Escape && Cancelled != null)
+                {
+                    Cancelled();
+                }
+            }
         }
 
         private readonly Rows rows = new Rows();
@@ -34,57 +197,10 @@ namespace MissionPlanner.Hairline
             Padding = new Padding(1);
 
             rows.Dock = DockStyle.Fill;
-            rows.BorderStyle = BorderStyle.None;
-            rows.DrawMode = DrawMode.OwnerDrawFixed;
-            rows.ItemHeight = 26;
-            rows.IntegralHeight = false;
-            rows.BackColor = HL.Ground;
-            rows.ForeColor = HL.Text;
-            rows.Font = HL.Ui(9);
-            HLSkin.Dark(rows);
-            foreach (string text in texts)
-            {
-                rows.Items.Add(text);
-            }
-            if (selected >= 0 && selected < texts.Length)
-            {
-                rows.SelectedIndex = selected;
-            }
-            rows.DrawItem += delegate(object sender, DrawItemEventArgs e)
-            {
-                if (e.Index < 0)
-                {
-                    return;
-                }
-                bool on = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-                using (var back = new SolidBrush(on ? HL.Line : HL.Ground))
-                {
-                    e.Graphics.FillRectangle(back, e.Bounds);
-                }
-                HL.Smooth(e.Graphics);
-                HL.Text_(e.Graphics, (string) rows.Items[e.Index], HL.Ui(9), on ? HL.Bright : HL.Text,
-                    new RectangleF(e.Bounds.X + 10, e.Bounds.Y, e.Bounds.Width - 14, e.Bounds.Height), StringAlignment.Near,
-                    StringAlignment.Center);
-            };
-            rows.MouseUp += delegate(object sender, MouseEventArgs e)
-            {
-                int index = rows.IndexFromPoint(e.Location);
-                if (index >= 0)
-                {
-                    Pick(index);
-                }
-            };
-            rows.KeyDown += delegate(object sender, KeyEventArgs e)
-            {
-                if (e.KeyCode == Keys.Enter && rows.SelectedIndex >= 0)
-                {
-                    Pick(rows.SelectedIndex);
-                }
-                else if (e.KeyCode == Keys.Escape)
-                {
-                    Close();
-                }
-            };
+            rows.Texts = texts;
+            rows.Selected = selected >= 0 && selected < texts.Length ? selected : -1;
+            rows.Picked = Pick;
+            rows.Cancelled = Close;
             Controls.Add(rows);
             Deactivate += delegate
             {
