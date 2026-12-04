@@ -164,7 +164,10 @@ namespace MissionPlanner.GCSViews
         {
             var text = new MissionPlanner.Hairline.HLText(MissionPlanner.Hairline.HL.Upper(label),
                 MissionPlanner.Hairline.HL.Muted, MissionPlanner.Hairline.HL.Mono(7.5f));
-            text.Below = 0;
+            text.Below = 2;
+            var space = new MissionPlanner.Hairline.HLControl();
+            space.Height = 6;
+            parent.Controls.Add(space);
             parent.Controls.Add(text);
             parent.Controls.Add(control);
         }
@@ -318,6 +321,7 @@ namespace MissionPlanner.GCSViews
             MissionPlanner.Utilities.Tracking.AddPage(this.GetType().ToString(), this.Text);
 
             side.Activate();
+            side.Later();
         }
 
         private async void pictureBoxplane_Click(object sender, EventArgs e)

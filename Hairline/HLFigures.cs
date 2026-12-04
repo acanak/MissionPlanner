@@ -726,8 +726,10 @@ namespace MissionPlanner.Hairline
                         g.DrawEllipse(pen, cx - 0.22f * s, cy - 0.75f * s, 0.44f * s, 0.8f * s);
                         g.DrawLine(pen, cx, cy + 0.05f * s, cx, cy + 0.95f * s);
                         g.DrawLine(pen, cx - 0.2f * s, cy + 0.9f * s, cx + 0.2f * s, cy + 0.9f * s);
-                        g.DrawEllipse(pen, cx - 0.95f * s, cy - 1.3f * s + 0.05f * s, 1.9f * s, 1.9f * s);
-                        g.DrawLine(pen, cx - 0.67f * s, cy - 0.97f * s, cx + 0.67f * s, cy + 0.37f * s);
+                        // the rotor: two blades crossing over the cabin
+                        g.DrawLine(pen, cx - 0.95f * s, cy - 0.62f * s, cx + 0.95f * s, cy - 0.08f * s);
+                        g.DrawLine(pen, cx + 0.95f * s, cy - 0.62f * s, cx - 0.95f * s, cy - 0.08f * s);
+                        HL.Dot(g, Ink, cx, cy - 0.35f * s, 2.2f);
                         break;
                     case "rover":
                         HL.RoundRect(g, Ink, 1.3f, new RectangleF(cx - 0.42f * s, cy - 0.85f * s, 0.84f * s, 1.7f * s), 6);

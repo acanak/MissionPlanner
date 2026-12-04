@@ -27,6 +27,37 @@ namespace MissionPlanner.Controls
 
         bool inOnPaint = false;
 
+        // The colours of the hairline look. They are repeated here because this
+        // file is also built into a project which has no other part of it.
+        static readonly Color InkGround = Color.FromArgb(11, 12, 14);
+        static readonly Color InkLine = Color.FromArgb(38, 42, 48);
+        static readonly Color InkDim = Color.FromArgb(58, 63, 70);
+        static readonly Color InkMid = Color.FromArgb(163, 167, 174);
+        static readonly Color InkText = Color.FromArgb(231, 232, 234);
+        static readonly Color InkAccent = Color.FromArgb(197, 240, 74);
+
+        static void InkRoundRect(Graphics g, Color color, float width, RectangleF r, float radius)
+        {
+            float d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
+            using (var pen = new Pen(color, width))
+            {
+                if (d < 2)
+                {
+                    g.DrawRectangle(pen, r.X, r.Y, r.Width, r.Height);
+                    return;
+                }
+                float rad = d / 2;
+                g.DrawArc(pen, r.X, r.Y, d, d, 180, 90);
+                g.DrawArc(pen, r.Right - d, r.Y, d, d, 270, 90);
+                g.DrawArc(pen, r.Right - d, r.Bottom - d, d, d, 0, 90);
+                g.DrawArc(pen, r.X, r.Bottom - d, d, d, 90, 90);
+                g.DrawLine(pen, r.X + rad, r.Y, r.Right - rad, r.Y);
+                g.DrawLine(pen, r.Right, r.Y + rad, r.Right, r.Bottom - rad);
+                g.DrawLine(pen, r.X + rad, r.Bottom, r.Right - rad, r.Bottom);
+                g.DrawLine(pen, r.X, r.Y + rad, r.X, r.Bottom - rad);
+            }
+        }
+
         [System.ComponentModel.Browsable(true), System.ComponentModel.Category("Colors")]
         [DefaultValue(typeof(Color), "0x94, 0xc1, 0x1f")]
         public Color BGGradTop { get { return _BGGradTop; } set { _BGGradTop = value; this.Invalidate(); } }
@@ -83,7 +114,7 @@ namespace MissionPlanner.Controls
 
                 Color back = this.Parent != null && this.Parent.BackColor.A == 255
                     ? this.Parent.BackColor
-                    : HairlineInk.Ground;
+                    : InkGround;
                 bool light = back.GetBrightness() > 0.6f;
 
                 gr.Clear(back);
@@ -96,21 +127,21 @@ namespace MissionPlanner.Controls
 
                 Color line;
                 if (!this.Enabled)
-                    line = HairlineInk.Line;
+                    line = InkLine;
                 else if (_mousedown)
-                    line = HairlineInk.Accent;
+                    line = InkAccent;
                 else if (_mouseover || this.Focused)
-                    line = HairlineInk.Mid;
+                    line = InkMid;
                 else
-                    line = light ? HairlineInk.Mid : HairlineInk.Dim;
+                    line = light ? InkMid : InkDim;
 
-                HairlineInk.RoundRect(gr, line, 1, edge, radius);
+                InkRoundRect(gr, line, 1, edge, radius);
 
                 Color ink;
                 if (light)
-                    ink = this.Enabled ? HairlineInk.Ground : HairlineInk.Mid;
+                    ink = this.Enabled ? InkGround : InkMid;
                 else
-                    ink = this.Enabled ? (_mousedown ? HairlineInk.Accent : HairlineInk.Text) : HairlineInk.Dim;
+                    ink = this.Enabled ? (_mousedown ? InkAccent : InkText) : InkDim;
 
                 StringFormat stringFormat = new StringFormat();
                 stringFormat.Alignment = StringAlignment.Center;

@@ -637,5 +637,26 @@ namespace MissionPlanner.Hairline
         {
             Relayout();
         }
+
+        /// <summary>
+        /// Lays the page out once more a moment later. A screen is filled while it
+        /// is still being put in its place, before it has its size.
+        /// </summary>
+        public void Later()
+        {
+            var timer = new Timer();
+            timer.Interval = 120;
+            timer.Tick += delegate
+            {
+                timer.Stop();
+                timer.Dispose();
+                if (!IsDisposed)
+                {
+                    Relayout();
+                    Invalidate(true);
+                }
+            };
+            timer.Start();
+        }
     }
 }
