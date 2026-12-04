@@ -72,7 +72,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         private void Pair(Control parent, string label, string name, string baseName, double min, double max, double step,
             string unit)
         {
-            HLRow row = Number(parent, label, HasParam(baseName) ? "temel " + ParamValue(baseName, 0).ToString("0.###") : null,
+            HLRow row = Number(parent, label, HasParam(baseName) ? "base " + ParamValue(baseName, 0).ToString("0.###") : null,
                 P(name), min, max, step, unit);
             if (HasParam(baseName))
             {
@@ -100,17 +100,17 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 tabs.Controls.Add(tab);
             }
             page.Controls.Add(tabs);
-            page.Controls.Add(new HLText("Başka bir profile geçmeden önce değişiklikleri yazın; yazılmayanlar kaybolur. " +
-                                         "Normal profil temel parametrelerin kendisidir ve burada düzenlenmez. " +
-                                         "AUTOTUNE yalnızca Normal profilde çalışır."));
+            page.Controls.Add(new HLText("Write the changes before moving to another profile; unwritten ones are lost. " +
+                                         "The Normal profile is the base parameters themselves and is not edited here. " +
+                                         "AUTOTUNE works only in the Normal profile."));
         }
 
         private void Tune(Control parent)
         {
-            var plate = new HLPlate("Rate PID ayarı · bit 1");
-            plate.Controls.Add(new HLText("Turuncu değerler yazılmamış değişikliklerdir. Her kutunun yanında temel değer yazar."));
+            var plate = new HLPlate("Rate PID tuning · bit 1");
+            plate.Controls.Add(new HLText("Amber values are unwritten changes. The base value is written beside each box."));
             var grid = new HLGrid(new float[] {46, -1, 70, -1, 70, -1, 70},
-                new[] {"", "ROLL", "TEMEL", "PITCH", "TEMEL", "YAW", "TEMEL"});
+                new[] {"", "ROLL", "BASE", "PITCH", "BASE", "YAW", "BASE"});
             foreach (string gain in new[] {"P", "I", "D", "FF", "IMAX"})
             {
                 double max = gain == "IMAX" ? 1 : 5;
@@ -181,7 +181,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         private static Option[] OutputOptions()
         {
             var options = new List<Option>();
-            options.Add(new Option(0, "Kullanılmıyor"));
+            options.Add(new Option(0, "Not used"));
             for (int n = 1; n <= ConfigFBWXThrustVector.MAX_OUTPUTS; n++)
             {
                 if (HasParam("SERVO" + n + "_FUNCTION"))
@@ -213,11 +213,11 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             LoadFunctionNames();
             bars.Clear();
             int slots = SlotCount();
-            var plate = Plate(page, "Servo çıkışları · bit 0",
-                "En çok " + slots + " çıkış bu profilde farklı kurulabilir. Çıkış adının yanında temel ayardaki işlevi yazar. " +
-                "Değerler uçakta yalnızca RAM'e uygulanır, SERVOn_ parametreleri kalıcı değişmez.");
+            var plate = Plate(page, "Servo outputs · bit 0",
+                "At most " + slots + " outputs can be set up differently in this profile. The function in the base setup is written beside the output name. " +
+                "The values are applied on the aircraft in RAM only; the SERVOn_ parameters do not change permanently.");
             var grid = new HLGrid(new float[] {24, -1.3f, -1, 52, -1.1f, 84, 84, 84},
-                new[] {"#", "ÇIKIŞ", "KONUM", "TERS", "İŞLEV", "MIN", "TRIM", "MAX"});
+                new[] {"#", "OUTPUT", "POSITION", "REV", "FUNCTION", "MIN", "TRIM", "MAX"});
             grid.MinWidth = 820;
             Option[] outputs = OutputOptions();
             Option[] functions = FunctionOptions();
@@ -283,7 +283,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         protected override void Build(HLStack page)
         {
-            Heading("Profil düzenle", "Bir profilin ayarı, hızları, sınırları ve servo çıkışları");
+            Heading("Edit profile", "Tuning, rates, limits and servo outputs of a profile");
             check = null;
             timer.Stop();
             bars.Clear();
@@ -291,8 +291,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             int count = ConfigPlaneProfiles.ProfileCount();
             if (count == 0)
             {
-                Plate(page, "Uçuş profilleri",
-                    "Profil parametreleri bulunamadı. Profilleri etkinleştirin (PRF_ENABLE = 1), uçağı yeniden başlatın ve parametreleri yenileyin.");
+                Plate(page, "Flight profiles",
+                    "No profile parameters found. Enable profiles (PRF_ENABLE = 1), restart the aircraft and refresh the parameters.");
                 return;
             }
             if (profile > count)
@@ -307,17 +307,17 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             var jet = new HLJet(Attitudes[profile % Attitudes.Length]);
             jet.TagLeft = ConfigPlaneProfiles.ProfileNames[profile].ToLowerInvariant();
             figure.Controls.Add(jet);
-            figure.Controls.Add(new HLText("İşaretlenmeyen gruplar temel ayardan alınır."));
+            figure.Controls.Add(new HLText("Groups which are not ticked are taken from the base setup."));
             top.Add(figure, 1);
-            var use = new HLPlate("Bu profil neleri değiştirir");
+            var use = new HLPlate("What this profile changes");
             use.Controls.Add(new HLText(P("USE"), HL.Muted, HL.Mono(7.5f)));
             Bits(use, P("USE"),
-                "Servo çıkışları",
-                "Rate PID ayarı",
-                "Çubuk hızları ve expo",
-                "FBWX sınırları",
-                "FBWX kazançları",
-                "Karıştırıcı",
+                "Servo outputs",
+                "Rate PID tuning",
+                "Stick rates and expo",
+                "FBWX limits",
+                "FBWX gains",
+                "Mixer",
                 "Thrust vectoring");
             top.Add(use, 1.9f);
 
@@ -327,11 +327,11 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             var left = new HLStack();
             Tune(left);
             tune.Add(left, 1.3f);
-            var rates = new HLPlate("Çubuk hızları ve expo · bit 2");
-            rates.Controls.Add(new HLText("ACRO ve FBWX hızlarının ikisinin de yerine geçer. Kesikli çizgi temel değerdir."));
-            Pair(rates, "Roll hızı", "RLL_RATE", "FBWX_RLL_RATE", 10, 720, 1, "°/s");
-            Pair(rates, "Pitch hızı", "PIT_RATE", "FBWX_PIT_RATE", 10, 360, 1, "°/s");
-            Pair(rates, "Yaw hızı", "YAW_RATE", "FBWX_YAW_RATE", 0, 180, 1, "°/s");
+            var rates = new HLPlate("Stick rates and expo · bit 2");
+            rates.Controls.Add(new HLText("Replaces both the ACRO and the FBWX rates. The dashed line is the base value."));
+            Pair(rates, "Roll rate", "RLL_RATE", "FBWX_RLL_RATE", 10, 720, 1, "°/s");
+            Pair(rates, "Pitch rate", "PIT_RATE", "FBWX_PIT_RATE", 10, 360, 1, "°/s");
+            Pair(rates, "Yaw rate", "YAW_RATE", "FBWX_YAW_RATE", 0, 180, 1, "°/s");
             Pair(rates, "Roll expo", "EXPO_R", "MAN_EXPO_ROLL", 0, 100, 1, "%");
             Pair(rates, "Pitch expo", "EXPO_P", "MAN_EXPO_PITCH", 0, 100, 1, "%");
             Pair(rates, "Yaw expo", "EXPO_Y", "MAN_EXPO_RUDDER", 0, 100, 1, "%");
@@ -340,37 +340,37 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             var limits = new HLColumns();
             limits.EqualHeight = false;
             page.Controls.Add(limits);
-            var lim = new HLPlate("FBWX sınırları · bit 3");
-            Pair(lim, "En yüksek yük faktörü", "G_MAX", "FBWX_G_MAX", 1.5, 12, 0.5, "g");
-            Pair(lim, "En düşük yük faktörü", "G_MIN", "FBWX_G_MIN", -8, 0.5, 0.5, "g");
-            Pair(lim, "Hücum açısı üst sınırı", "AOA_MAX", "FBWX_AOA_MAX", -10, 60, 1, "°");
-            Pair(lim, "Hücum açısı alt sınırı", "AOA_MIN", "FBWX_AOA_MIN", -60, 10, 1, "°");
-            Pair(lim, "Seçenekler (bit maskesi)", "OPTIONS", "FBWX_OPTIONS", 0, 65535, 1, "");
-            Pair(lim, "Geçiş hızı", "XOVER_SPD", "FBWX_XOVER_SPD", 0, 100, 1, "m/s");
-            Pair(lim, "Sabit yarıçaplı loop hızı", "RAD_SPD", "FBWX_RAD_SPD", 0, 100, 1, "m/s");
+            var lim = new HLPlate("FBWX limits · bit 3");
+            Pair(lim, "Highest load factor", "G_MAX", "FBWX_G_MAX", 1.5, 12, 0.5, "g");
+            Pair(lim, "Lowest load factor", "G_MIN", "FBWX_G_MIN", -8, 0.5, 0.5, "g");
+            Pair(lim, "Angle of attack upper limit", "AOA_MAX", "FBWX_AOA_MAX", -10, 60, 1, "°");
+            Pair(lim, "Angle of attack lower limit", "AOA_MIN", "FBWX_AOA_MIN", -60, 10, 1, "°");
+            Pair(lim, "Options (bitmask)", "OPTIONS", "FBWX_OPTIONS", 0, 65535, 1, "");
+            Pair(lim, "Blend speed", "XOVER_SPD", "FBWX_XOVER_SPD", 0, 100, 1, "m/s");
+            Pair(lim, "Constant-radius loop speed", "RAD_SPD", "FBWX_RAD_SPD", 0, 100, 1, "m/s");
             limits.Add(lim, 1);
-            var gains = new HLPlate("FBWX kazançları · bit 4");
-            Pair(gains, "g hatası kazancı", "NZ_P", "FBWX_NZ_P", 0, 60, 0.5, "");
-            Pair(gains, "g hatası integrali", "NZ_I", "FBWX_NZ_I", 0, 120, 0.5, "");
-            Pair(gains, "Kayma kazancı", "SSA_P", "FBWX_SSA_P", 0, 10, 0.1, "");
-            Pair(gains, "Hücum açısı sınırlayıcı kazancı", "AOA_P", "FBWX_AOA_P", 0, 20, 0.5, "");
-            Pair(gains, "Knife-edge kazancı", "KE_GAIN", "FBWX_KE_GAIN", 0, 20, 0.5, "");
-            Pair(gains, "Tutum tutma zaman sabiti", "HOLD_TC", "FBWX_HOLD_TC", 0, 1, 0.05, "s");
+            var gains = new HLPlate("FBWX gains · bit 4");
+            Pair(gains, "g error gain", "NZ_P", "FBWX_NZ_P", 0, 60, 0.5, "");
+            Pair(gains, "g error integral", "NZ_I", "FBWX_NZ_I", 0, 120, 0.5, "");
+            Pair(gains, "Sideslip gain", "SSA_P", "FBWX_SSA_P", 0, 10, 0.1, "");
+            Pair(gains, "Angle of attack limiter gain", "AOA_P", "FBWX_AOA_P", 0, 20, 0.5, "");
+            Pair(gains, "Knife-edge gain", "KE_GAIN", "FBWX_KE_GAIN", 0, 20, 0.5, "");
+            Pair(gains, "Attitude hold time constant", "HOLD_TC", "FBWX_HOLD_TC", 0, 1, 0.05, "s");
             limits.Add(gains, 1);
 
-            var mix = Plate(page, "Karıştırıcı · bit 5 ve thrust vectoring · bit 6", null);
+            var mix = Plate(page, "Mixer · bit 5 and thrust vectoring · bit 6", null);
             var mixColumns = new HLColumns();
             mixColumns.Gap = 32;
             mix.Controls.Add(mixColumns);
             var mixLeft = new HLStack();
             mixLeft.Gap = 0;
-            Pair(mixLeft, "Elevon / V-kuyruk karışım kazancı", "MIX_GAIN", "MIXING_GAIN", 0.5, 1.2, 0.05, "");
-            Pair(mixLeft, "Diferansiyel spoiler rudder oranı", "DSP_RUDRT", "DSPOILR_RUD_RATE", -100, 100, 1, "%");
+            Pair(mixLeft, "Elevon / V-tail mixing gain", "MIX_GAIN", "MIXING_GAIN", 0.5, 1.2, 0.05, "");
+            Pair(mixLeft, "Differential spoiler rudder rate", "DSP_RUDRT", "DSPOILR_RUD_RATE", -100, 100, 1, "%");
             mixColumns.Add(mixLeft, 1);
             var mixRight = new HLStack();
             mixRight.Gap = 0;
-            Pair(mixRight, "Nozzle kazancı", "TVC_GAIN", "FBWX_TVC_GAIN", 0, 4, 0.1, "");
-            Pair(mixRight, "Nozzle tam kullanım hızı", "TVC_SPD", "FBWX_TVC_SPD", 0, 100, 1, "m/s");
+            Pair(mixRight, "Nozzle gain", "TVC_GAIN", "FBWX_TVC_GAIN", 0, 4, 0.1, "");
+            Pair(mixRight, "Nozzle full authority speed", "TVC_SPD", "FBWX_TVC_SPD", 0, 100, 1, "m/s");
             mixColumns.Add(mixRight, 1);
 
             Servos(page);
@@ -410,29 +410,29 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 string name = "S" + slot;
                 if (!functions.ContainsKey(output))
                 {
-                    problems.Add(name + ": SERVO" + output + " çıkışı yok");
+                    problems.Add(name + ": SERVO" + output + " output does not exist");
                     continue;
                 }
                 if (used.Contains(output))
                 {
-                    problems.Add(name + ": SERVO" + output + " iki kez kullanılmış");
+                    problems.Add(name + ": SERVO" + output + " used twice");
                 }
                 used.Add(output);
                 int function = (int) Current(Field(slot, "FUNC", "FUNCTION"), 0);
                 if (function != 0 && !OneOf(function, SurfaceFunctions))
                 {
-                    problems.Add(name + ": işlev " + function + " kontrol yüzeyi değil");
+                    problems.Add(name + ": function " + function + " is not a control surface");
                 }
                 if (functions[output] != 0 && !OneOf(functions[output], SurfaceFunctions))
                 {
-                    problems.Add(name + ": SERVO" + output + " temel ayarda kontrol yüzeyi değil");
+                    problems.Add(name + ": SERVO" + output + " is not a control surface in the base setup");
                 }
                 double min = Current(P(s + "MIN"), 1100);
                 double max = Current(P(s + "MAX"), 1900);
                 double trim = Current(P(s + "TRIM"), 1500);
                 if (min >= max || trim < min || trim > max)
                 {
-                    problems.Add(name + ": servo aralığı geçersiz");
+                    problems.Add(name + ": servo range is not valid");
                 }
                 functions[output] = function;
             }
@@ -443,11 +443,11 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             bool flaperons = assigned.Contains(24) && assigned.Contains(25);
             if (!assigned.Contains(4) && !flaperons && !elevons && !spoilers)
             {
-                problems.Add("Roll yüzeyi kalmıyor");
+                problems.Add("No roll surface is left");
             }
             if (!assigned.Contains(19) && !elevons && !vtail && !spoilers)
             {
-                problems.Add("Pitch yüzeyi kalmıyor");
+                problems.Add("No pitch surface is left");
             }
             return problems;
         }
@@ -461,15 +461,15 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             string before = check.Text;
             if (((long) Current(P("USE"), 0) & 1) == 0)
             {
-                check.Text = "Servo çıkışları bu profilde kullanılmıyor (bit 0 kapalı).";
+                check.Text = "Servo outputs are not used in this profile (bit 0 off).";
                 check.Color = HL.Muted;
             }
             else
             {
                 List<string> problems = ServoProblems();
                 check.Text = problems.Count == 0
-                    ? "Ön kontrol geçti. Son kontrolü uçak yapar."
-                    : "Ön kontrol: " + string.Join(" · ", problems.ToArray()) + ". Uçak bu profili reddeder.";
+                    ? "Pre-check passed. The aircraft makes the final check."
+                    : "Pre-check: " + string.Join(" · ", problems.ToArray()) + ". The aircraft will refuse this profile.";
                 check.Color = problems.Count == 0 ? HL.Accent : HL.Amber;
             }
             if (before != check.Text)

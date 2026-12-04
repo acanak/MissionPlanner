@@ -38,7 +38,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
             else if (flow == 2)
             {
-                name += "  RTS/CTS oto";
+                name += "  RTS/CTS auto";
             }
             return name;
         }
@@ -127,7 +127,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 }
             }
             string text = mavlink > 4
-                ? mavlink + " port MAVLink'e ayarlı. USB dışında en çok dört MAVLink portu çalışır."
+                ? mavlink + " ports are set to MAVLink. At most four MAVLink ports work beside USB."
                 : "";
             if (warning.Text != text)
             {
@@ -138,7 +138,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         protected override void Build(HLStack page)
         {
-            Heading("Seri portlar", "Her portun hızı, protokolü ve seçenekleri");
+            Heading("Serial ports", "Speed, protocol and options of each port");
             portCells.Clear();
             optionSets.Clear();
             optionTabs.Clear();
@@ -155,14 +155,14 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             if (ports.Count == 0)
             {
                 Footer(false);
-                var none = Plate(page, "Seri portlar", null);
-                none.Controls.Add(new HLText("Uçakta seri port parametresi bulunamadı."));
+                var none = Plate(page, "Serial ports", null);
+                none.Controls.Add(new HLText("No serial port parameters found on the aircraft."));
                 return;
             }
             Footer(true);
 
-            var plate = Plate(page, "Portlar", "Değişiklikler kart yeniden başlatıldıktan sonra geçerli olur.");
-            var grid = new HLGrid(new float[] {-1.2f, -1, -1.4f}, new[] {"PORT", "HIZ", "PROTOKOL"});
+            var plate = Plate(page, "Ports", "Changes take effect after the board is restarted.");
+            var grid = new HLGrid(new float[] {-1.2f, -1, -1.4f}, new[] {"PORT", "SPEED", "PROTOCOL"});
             foreach (int port in ports)
             {
                 string name = "SERIAL" + port + "_";
@@ -184,7 +184,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             warning.Color = HL.Amber;
             plate.Controls.Add(warning);
 
-            var options = Plate(page, "Seçenekler", "Bir portun seçenek bitleri. Port seçin; her portun değişikliği birlikte yazılır.");
+            var options = Plate(page, "Options", "Option bits of one port. Choose a port; the changes of every port are written together.");
             var tabs = new HLFlow();
             options.Controls.Add(tabs);
             int first = -1;
@@ -203,7 +203,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                     {
                         while (names.Count < bit.Key)
                         {
-                            names.Add("(ayrılmış)");
+                            names.Add("(reserved)");
                         }
                         if (bit.Key == names.Count)
                         {
@@ -235,7 +235,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
             if (first < 0)
             {
-                options.Controls.Add(new HLText("Bu yazılım port seçeneklerinin adlarını vermiyor."));
+                options.Controls.Add(new HLText("This software does not give names for the port options."));
             }
             else
             {

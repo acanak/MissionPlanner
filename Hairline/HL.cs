@@ -71,6 +71,7 @@ namespace MissionPlanner.Hairline
         /// <summary>The size a text takes when wrapped to a width</summary>
         public static SizeF Measure(string text, Font font, int width)
         {
+            text = HLLang.T(text);
             if (string.IsNullOrEmpty(text))
             {
                 return SizeF.Empty;
@@ -96,6 +97,7 @@ namespace MissionPlanner.Hairline
         public static void Text_(Graphics g, string text, Font font, Color color, RectangleF box, StringAlignment across,
             StringAlignment down)
         {
+            text = HLLang.T(text);
             if (string.IsNullOrEmpty(text) || box.Width <= 0 || box.Height <= 0)
             {
                 return;
@@ -197,7 +199,9 @@ namespace MissionPlanner.Hairline
         /// <summary>Capitals as the language of the screens writes them: i becomes İ and ı becomes I</summary>
         public static string Upper(string text)
         {
-            return (text ?? "").Replace('i', '\u0130').Replace('\u0131', 'I').ToUpperInvariant();
+            text = HLLang.T(text ?? "");
+            // Turkish has its own capitals for i
+            return HLLang.Turkish ? text.Replace('i', '\u0130').Replace('\u0131', 'I').ToUpperInvariant() : text.ToUpperInvariant();
         }
 
         public static string Number(double value, int decimals)

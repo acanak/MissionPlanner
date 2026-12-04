@@ -66,7 +66,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 double now = ParamValue(Prefix + "VOLT_MULT", 0);
                 if (shown < 0.5 || now <= 0 || measured.Value < 0.5)
                 {
-                    CustomMessageBox.Show("Uçak bir voltaj okumuyor ya da ölçülen değer girilmedi.", Strings.ERROR);
+                    CustomMessageBox.Show(MissionPlanner.Hairline.HLLang.T("The aircraft reads no voltage, or no measured value was entered."), Strings.ERROR);
                     return;
                 }
                 multiplier.Box.Enter(measured.Value / shown * now);
@@ -79,13 +79,13 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         protected override void Build(HLStack page)
         {
             string p = Prefix;
-            Heading(Second ? "Batarya monitörü 2" : "Batarya monitörü", "Sensör, ölçekleme ve uyarı seviyeleri");
+            Heading(Second ? "Battery monitor 2" : "Battery monitor", "Sensor, scaling and warning levels");
             timer.Stop();
             if (!HasParam(p + "MONITOR"))
             {
                 Footer(false);
-                var none = Plate(page, "Batarya", null);
-                none.Controls.Add(new HLText("Uçakta " + p + "MONITOR parametresi yok."));
+                var none = Plate(page, "Battery", null);
+                none.Controls.Add(new HLText("The aircraft has no " + p + "MONITOR parameter."));
                 return;
             }
             Footer(true);
@@ -94,23 +94,23 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             upper.EqualHeight = false;
             page.Controls.Add(upper);
 
-            var sensor = new HLPlate("Sensör");
-            MetaChoice(sensor, "Monitör türü", "neyin okunacağı", p + "MONITOR");
-            Number(sensor, "Kapasite", "bataryanın kapasitesi", p + "CAPACITY", 0, 100000, 50, "mAh");
-            MetaChoice(sensor, "Voltaj pini", "voltajın okunduğu giriş", p + "VOLT_PIN");
-            MetaChoice(sensor, "Akım pini", "akımın okunduğu giriş", p + "CURR_PIN");
-            sensor.Controls.Add(new HLText("Monitör türü ya da pin değişirse kart yeniden başlatılmalıdır."));
+            var sensor = new HLPlate("Sensor");
+            MetaChoice(sensor, "Monitor type", "what is read", p + "MONITOR");
+            Number(sensor, "Capacity", "capacity of the battery", p + "CAPACITY", 0, 100000, 50, "mAh");
+            MetaChoice(sensor, "Voltage pin", "input the voltage is read from", p + "VOLT_PIN");
+            MetaChoice(sensor, "Current pin", "input the current is read from", p + "CURR_PIN");
+            sensor.Controls.Add(new HLText("The board must be restarted after the monitor type or a pin is changed."));
             upper.Add(sensor, 1.2f);
 
-            var live = new HLPlate("Şu an");
-            volts = new HLKeyValue("Voltaj", "—");
-            amps = new HLKeyValue("Akım", "—");
+            var live = new HLPlate("Now");
+            volts = new HLKeyValue("Voltage", "—");
+            amps = new HLKeyValue("Current", "—");
             live.Controls.Add(volts);
             live.Controls.Add(amps);
             left = null;
             if (!Second)
             {
-                left = new HLKeyValue("Kalan", "—");
+                left = new HLKeyValue("Remaining", "—");
                 live.Controls.Add(left);
             }
             upper.Add(live, 0.8f);
@@ -119,17 +119,17 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             lower.EqualHeight = false;
             page.Controls.Add(lower);
 
-            var scale = new HLPlate("Ölçekleme");
-            multiplier = Number(scale, "Voltaj çarpanı", "pindeki voltajdan batarya voltajına", p + "VOLT_MULT", 0, 100, 0.01, "");
-            Number(scale, "Volt başına amper", "akım sensörünün ölçeği", p + "AMP_PERVLT", 0, 500, 0.1, "A/V");
-            Number(scale, "Akım ofseti", "akım sıfırken sensörün voltajı", p + "AMP_OFFSET", -5, 5, 0.001, "V");
-            scale.Controls.Add(new HLText("Bataryayı bir ölçü aletiyle ölçün, değeri yazın: çarpan uçağın aynı değeri okuyacağı şekilde hesaplanır."));
+            var scale = new HLPlate("Scaling");
+            multiplier = Number(scale, "Voltage multiplier", "from the voltage at the pin to the battery voltage", p + "VOLT_MULT", 0, 100, 0.01, "");
+            Number(scale, "Amps per volt", "scale of the current sensor", p + "AMP_PERVLT", 0, 500, 0.1, "A/V");
+            Number(scale, "Current offset", "sensor voltage at zero current", p + "AMP_OFFSET", -5, 5, 0.001, "V");
+            scale.Controls.Add(new HLText("Measure the battery with a meter and type the value: the multiplier is worked out so the aircraft reads the same."));
             measured = new HLNumberBox();
             measured.Minimum = 0;
             measured.Maximum = 100;
             measured.Step = 0.01;
             measured.Value = 0;
-            var compute = new HLButton("Çarpanı hesapla");
+            var compute = new HLButton("Work out multiplier");
             compute.Click += delegate { Rescale(); };
             var pair = new HLPair(measured, compute);
             pair.RightWidth = 150;
@@ -137,14 +137,14 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             scale.Controls.Add(pair);
             lower.Add(scale, 1);
 
-            var levels = new HLPlate("Uyarı seviyeleri");
-            Number(levels, "Düşük voltaj", "0 kapalı", p + "LOW_VOLT", 0, 100, 0.1, "V");
-            Number(levels, "Kritik voltaj", "0 kapalı", p + "CRT_VOLT", 0, 100, 0.1, "V");
-            Number(levels, "Düşük kalan kapasite", "0 kapalı", p + "LOW_MAH", 0, 100000, 50, "mAh");
-            Number(levels, "Kritik kalan kapasite", "0 kapalı", p + "CRT_MAH", 0, 100000, 50, "mAh");
-            Number(levels, "Arm için en düşük voltaj", "0 kapalı", p + "ARM_VOLT", 0, 100, 0.1, "V");
-            MetaChoice(levels, "Düşükte yapılacak", "failsafe davranışı", p + "FS_LOW_ACT");
-            MetaChoice(levels, "Kritikte yapılacak", "failsafe davranışı", p + "FS_CRT_ACT");
+            var levels = new HLPlate("Warning levels");
+            Number(levels, "Low voltage", "0 off", p + "LOW_VOLT", 0, 100, 0.1, "V");
+            Number(levels, "Critical voltage", "0 off", p + "CRT_VOLT", 0, 100, 0.1, "V");
+            Number(levels, "Low remaining capacity", "0 off", p + "LOW_MAH", 0, 100000, 50, "mAh");
+            Number(levels, "Critical remaining capacity", "0 off", p + "CRT_MAH", 0, 100000, 50, "mAh");
+            Number(levels, "Lowest voltage to arm", "0 off", p + "ARM_VOLT", 0, 100, 0.1, "V");
+            MetaChoice(levels, "Action when low", "failsafe behaviour", p + "FS_LOW_ACT");
+            MetaChoice(levels, "Action when critical", "failsafe behaviour", p + "FS_CRT_ACT");
             lower.Add(levels, 1);
 
             ShowLive();

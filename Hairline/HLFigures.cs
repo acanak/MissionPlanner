@@ -255,7 +255,7 @@ namespace MissionPlanner.Hairline
             HL.Stroke(g, HL.Amber, 1.4f, at(lo), y - 6, at(lo * 1.15), y - 6);
             HL.Stroke(g, HL.Amber, 1.4f, at(hi), y - 6, at(hi * 1.1), y - 6);
             HL.Dashed(g, HL.Mid, at(xo), y - 20, at(xo), y);
-            Label(g, "geçiş", at(xo), y - 36, HL.Muted, StringAlignment.Center);
+            Label(g, "blend", at(xo), y - 36, HL.Muted, StringAlignment.Center);
             Label(g, "MIN", at(lo), y - 36, HL.Text, StringAlignment.Center);
             Label(g, "MAX", at(hi), y - 36, HL.Text, StringAlignment.Center);
             HL.Ring(g, HL.Accent, at(lo), y, 5);
@@ -327,7 +327,7 @@ namespace MissionPlanner.Hairline
                 g.FillPolygon(ground, wing);
                 g.DrawPolygon(bright, wing);
             }
-            Label(g, "hava akışı →", cx - radius, cy + 22, HL.Muted, StringAlignment.Near);
+            Label(g, "airflow →", cx - radius, cy + 22, HL.Muted, StringAlignment.Near);
         }
     }
 
@@ -410,7 +410,7 @@ namespace MissionPlanner.Hairline
                     HL.Ring(g, HL.Accent, ax(sp), ay(gn), 5);
                 }
             }
-            Label(g, "nozzle / yüzey açısı", left + 6, 4, HL.Muted, StringAlignment.Near);
+            Label(g, "nozzle / surface angle", left + 6, 4, HL.Muted, StringAlignment.Near);
             Label(g, "m/s", right, bottom + 20, HL.Muted, StringAlignment.Far);
         }
     }
@@ -429,7 +429,7 @@ namespace MissionPlanner.Hairline
         protected override void Draw(Graphics g)
         {
             float left = 50, right = Math.Min(Width - 50, 330), y = 30;
-            string[] where = {"düşük", "orta", "yüksek"};
+            string[] where = {"low", "centre", "high"};
             HL.Stroke(g, HL.Dim, 1, left, y, right, y);
             for (int i = 0; i < 3; i++)
             {

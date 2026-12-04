@@ -99,7 +99,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
             if (rebootRequired)
             {
-                if (CustomMessageBox.Show("Yeniden başlatma gerekiyor, şimdi yeniden başlatılsın mı?", "Yeniden başlat",
+                if (CustomMessageBox.Show(MissionPlanner.Hairline.HLLang.T("A restart is needed. Restart now?"), "Restart",
                         CustomMessageBox.MessageBoxButtons.YesNo) == CustomMessageBox.DialogResult.Yes)
                 {
                     try
@@ -157,7 +157,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Pusula kalibrasyonu başlatılamadı; otopilotun yanıt verdiğini kontrol edin.\n" + ex.Message,
+                CustomMessageBox.Show("Could not start the compass calibration; check that the autopilot responds.\n" + ex.Message,
                     Strings.ERROR);
                 return;
             }
@@ -179,7 +179,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             sub2 = MainV2.comPort.SubscribeToPacketType(MAVLink.MAVLINK_MSG_ID.MAG_CAL_REPORT, Received,
                 MainV2.comPort.sysidcurrent, (byte) MainV2.comPort.compidcurrent);
             Running(true);
-            result.Text = "Uçağı her ekseni etrafında çevirin; çizgiler dolunca kalibrasyon biter.";
+            result.Text = "Turn the aircraft about each of its axes; the calibration ends when the lines are full.";
             result.Color = HL.Amber;
             Relayout();
             timer.Start();
@@ -259,7 +259,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                     {
                         bars[data.compass_id].Show(100,
                             "x " + data.ofs_x.ToString("0.0") + "  y " + data.ofs_y.ToString("0.0") + "  z " + data.ofs_z.ToString("0.0") +
-                            "  uyum " + data.fitness.ToString("0.0"), good ? HL.Accent : HL.Amber);
+                            "  fitness " + data.fitness.ToString("0.0"), good ? HL.Accent : HL.Amber);
                     }
                     if (data.autosaved == 1)
                     {
@@ -273,7 +273,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 Unsubscribe();
                 Running(false);
                 rebootRequired = true;
-                result.Text = "Kalibrasyon kaydedildi. Otopilotu yeniden başlatın.";
+                result.Text = "Calibration saved. Restart the autopilot.";
                 result.Color = HL.Accent;
                 Relayout();
             }
@@ -282,7 +282,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         private void LargeVehicle()
         {
             double value = 0;
-            if (InputBox.Show("Pusula · bilinen yön", "Uçağın şu anki yönünü derece olarak girin.\nNot: GPS kilidi gerekir. Yön gerçek kuzeye göredir, manyetik değil.",
+            if (InputBox.Show("Compass · known heading", "Enter the heading of the aircraft now, in degrees.\nNote: GPS lock is needed. The heading is relative to true north, not magnetic.",
                     ref value) == DialogResult.OK)
             {
                 try
@@ -290,7 +290,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                     if (MainV2.comPort.doCommand(MainV2.comPort.MAV.sysid, MainV2.comPort.MAV.compid,
                         MAVLink.MAV_CMD.FIXED_MAG_CAL_YAW, (float) value, 0, 0, 0, 0, 0, 0))
                     {
-                        result.Text = "Bilinen yönle kalibrasyon yapıldı.";
+                        result.Text = "Calibration with a known heading done.";
                         result.Color = HL.Accent;
                         Relayout();
                     }
@@ -316,7 +316,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         protected override void Build(HLStack page)
         {
-            Heading("Pusula", "Öncelik sırası, kullanım ve kalibrasyon");
+            Heading("Compass", "Priority order, use and calibration");
             timer.Stop();
             if (!keepList)
             {
@@ -324,10 +324,10 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
             keepList = false;
 
-            var devices = Plate(page, "Pusulalar",
-                "Sıra önceliği belirler: ilk sıradaki pusula birincil olarak kullanılır. Sırayı değiştirmek hemen yazılır ve yeniden başlatma ister.");
+            var devices = Plate(page, "Compasses",
+                "The order sets the priority: the first compass is used as the primary. A change of order is written at once and needs a restart.");
             var grid = new HLGrid(new float[] {24, -1.4f, -1, 110, 90, -1, 50, 50},
-                new[] {"#", "PUSULA", "BAĞLANTI", "KİMLİK", "YER", "YÖNELİM", "", ""});
+                new[] {"#", "COMPASS", "BUS", "ID", "PLACE", "ORIENTATION", "", ""});
             grid.MinWidth = 760;
             bool missing = false;
             for (int i = 0; i < list.Count; i++)
@@ -344,28 +344,28 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 down.Enabled = i < list.Count - 1;
                 down.Click += delegate { Shift(index, 1); };
                 grid.AddRow(Cell((i + 1).ToString(), HL.Muted),
-                    Cell(item.Missing ? item.DevType + " · bulunamadı" : item.DevType, item.Missing ? HL.Amber : HL.Text),
+                    Cell(item.Missing ? item.DevType + " · not found" : item.DevType, item.Missing ? HL.Amber : HL.Text),
                     Cell(item.BusType + " " + item.Bus + " · " + item.Address, HL.Muted),
                     Cell(item.DevID.ToString(), HL.Muted),
-                    Cell(item.Missing ? "—" : (item.External ? "harici" : "dahili"), HL.Muted),
+                    Cell(item.Missing ? "—" : (item.External ? "external" : "internal"), HL.Muted),
                     Cell(item.Orient ?? "—", HL.Muted), up, down);
             }
             devices.Controls.Add(grid);
             if (list.Count == 0)
             {
-                devices.Controls.Add(new HLText("Pusula bulunamadı."));
+                devices.Controls.Add(new HLText("No compass found."));
             }
             if (missing)
             {
                 var row = new HLFlow();
-                var remove = new HLButton("Bulunamayan pusulaları listeden çıkar");
+                var remove = new HLButton("Remove missing compasses from the list");
                 remove.Click += delegate
                 {
                     list = list.Where(a => !a.Missing).ToList();
                     WritePriorities();
                 };
                 row.Controls.Add(remove);
-                devices.Controls.Add(new HLText("Pusula düzeni değişmiş: öncelik verilmiş bir pusula artık bulunamıyor.", HL.Amber, HL.Ui(9)));
+                devices.Controls.Add(new HLText("The compass layout has changed: a compass with a priority can no longer be found.", HL.Amber, HL.Ui(9)));
                 devices.Controls.Add(row);
             }
 
@@ -373,44 +373,44 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             lower.EqualHeight = false;
             page.Controls.Add(lower);
 
-            var cal = new HLPlate("Kalibrasyon");
+            var cal = new HLPlate("Calibration");
             for (int i = 0; i < bars.Length; i++)
             {
-                bars[i] = new HLProgress("Pusula " + (i + 1));
+                bars[i] = new HLProgress("Compass " + (i + 1));
                 cal.Controls.Add(bars[i]);
             }
             result = new HLText(" ");
             cal.Controls.Add(result);
             var buttons = new HLFlow();
-            var start = new HLButton("Başlat");
+            var start = new HLButton("Start");
             start.Solid = true;
             start.Click += delegate { Start(); };
-            accept = new HLButton("Kabul et");
+            accept = new HLButton("Accept");
             accept.Enabled = false;
             accept.Click += delegate { Finish(MAVLink.MAV_CMD.DO_ACCEPT_MAG_CAL); };
-            cancel = new HLButton("İptal");
+            cancel = new HLButton("Cancel");
             cancel.Enabled = false;
             cancel.Click += delegate { Finish(MAVLink.MAV_CMD.DO_CANCEL_MAG_CAL); };
-            var large = new HLButton("Bilinen yönle kalibre et");
+            var large = new HLButton("Calibrate with known heading");
             large.Click += delegate { LargeVehicle(); };
             buttons.Controls.Add(start);
             buttons.Controls.Add(accept);
             buttons.Controls.Add(cancel);
             buttons.Controls.Add(large);
             cal.Controls.Add(buttons);
-            Choice(cal, "Uyum eşiği", null, "COMPASS_CAL_FIT", MetaOptions("COMPASS_CAL_FIT"));
+            Choice(cal, "Fitness threshold", null, "COMPASS_CAL_FIT", MetaOptions("COMPASS_CAL_FIT"));
             lower.Add(cal, 1.5f);
 
-            var general = new HLPlate("Kullanım");
-            Flag(general, "Pusula 1'i kullan", Named("COMPASS_USE", "COMPASS1_USE"));
-            Flag(general, "Pusula 2'yi kullan", Named("COMPASS_USE2", "COMPASS2_USE"));
-            Flag(general, "Pusula 3'ü kullan", Named("COMPASS_USE3", "COMPASS3_USE"));
-            FlagValue(general, "Uçuşta sapmaları öğren", "COMPASS_LEARN", 3);
+            var general = new HLPlate("Use");
+            Flag(general, "Use compass 1", Named("COMPASS_USE", "COMPASS1_USE"));
+            Flag(general, "Use compass 2", Named("COMPASS_USE2", "COMPASS2_USE"));
+            Flag(general, "Use compass 3", Named("COMPASS_USE3", "COMPASS3_USE"));
+            FlagValue(general, "Learn offsets in flight", "COMPASS_LEARN", 3);
             var rebootRow = new HLFlow();
-            var reboot = new HLButton("Otopilotu yeniden başlat");
+            var reboot = new HLButton("Restart the autopilot");
             reboot.Click += delegate
             {
-                if (CustomMessageBox.Show("Otopilot yeniden başlatılsın mı?", "Yeniden başlat",
+                if (CustomMessageBox.Show(MissionPlanner.Hairline.HLLang.T("Restart the autopilot?"), "Restart",
                         CustomMessageBox.MessageBoxButtons.YesNo) == CustomMessageBox.DialogResult.Yes)
                 {
                     try

@@ -158,7 +158,7 @@ namespace MissionPlanner.Hairline
         {
             if (lines.Count == 0)
             {
-                HL.Text_(g, "Henüz mesaj yok.", HL.Ui(9), HL.Muted, new RectangleF(14, 10, Width - 28, 20), StringAlignment.Near,
+                HL.Text_(g, "No messages yet.", HL.Ui(9), HL.Muted, new RectangleF(14, 10, Width - 28, 20), StringAlignment.Near,
                     StringAlignment.Near);
                 return;
             }

@@ -32,8 +32,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         private void HairlineLayout()
         {
             hairline = new MissionPlanner.Hairline.HLHostPage();
-            hairline.Title = "Planner ayarları";
-            hairline.Sub = "Mission Planner'ın kendi ayarları";
+            hairline.Title = "Planner settings";
+            hairline.Sub = "Mission Planner's own settings";
             hairline.Content = BuildHairline;
             hairline.Dock = DockStyle.Fill;
             // only once: the page takes the controls into itself
@@ -92,47 +92,47 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private void BuildHairline(MissionPlanner.Hairline.HLStack page)
         {
-            HlPlate(page, "Dil ve birimler");
-            HlField("Arayüz dili", CMB_language, 220);
-            HlField("Mesafe", CMB_distunits, 140);
-            HlField("İrtifa", CMB_altunits, 140);
-            HlField("Hız", CMB_speedunits, 180);
-            HlField("Düzen", CMB_Layout, 150);
+            HlPlate(page, "Language and units");
+            HlField("Interface language", CMB_language, 220);
+            HlField("Distance", CMB_distunits, 140);
+            HlField("Altitude", CMB_altunits, 140);
+            HlField("Speed", CMB_speedunits, 180);
+            HlField("Layout", CMB_Layout, 150);
 
-            HlPlate(page, "Bağlantı ve telemetri");
-            HlField("Attitude hızı", CMB_rateattitude, 96);
-            HlField("Konum hızı", CMB_rateposition, 96);
-            HlField("Durum hızı", CMB_ratestatus, 96);
-            HlField("RC hızı", CMB_raterc, 96);
-            HlField("Sensör hızı", CMB_ratesensors, 96);
+            HlPlate(page, "Link and telemetry");
+            HlField("Attitude rate", CMB_rateattitude, 96);
+            HlField("Position rate", CMB_rateposition, 96);
+            HlField("Status rate", CMB_ratestatus, 96);
+            HlField("RC rate", CMB_raterc, 96);
+            HlField("Sensor rate", CMB_ratesensors, 96);
             HlField("GCS ID", num_gcsid, 80);
             HlCheck(CHK_resetapmonconnect, CHK_rtsresetesp32, CHK_loadwponconnect, CHK_params_bg, chk_norcreceiver,
                 CHK_AutoParamCommit);
 
-            HlPlate(page, "Harita ve uçak simgesi");
-            HlField("İz uzunluğu", NUM_tracklength, 100);
-            HlField("Çizgi uzunluğu", num_linelength, 100);
-            HlField("Pasif uçaklar", cmb_secondarydisplaystyle, 150);
-            HlField("Harita erişimi", CMB_mapCache, 170);
+            HlPlate(page, "Map and aircraft symbol");
+            HlField("Track length", NUM_tracklength, 100);
+            HlField("Line length", num_linelength, 100);
+            HlField("Inactive aircraft", cmb_secondarydisplaystyle, 150);
+            HlField("Map access", CMB_mapCache, 170);
             HlButton(BUT_mapCacheDir);
             HlCheck(CHK_maprotation, CHK_disttohomeflightdata, chk_displaycog, chk_displayheading, chk_displaynavbearing,
                 chk_displayradius, chk_displaytarget, chk_displaytooltip, CHK_showairports, chk_ADSB, chk_shownofly, chk_tfr);
 
-            HlPlate(page, "Konuşma");
+            HlPlate(page, "Speech");
             HlCheck(CHK_enablespeech);
-            HlField("Önem düzeyi", CMB_severity, 160);
+            HlField("Severity", CMB_severity, 160);
             HlCheck(CHK_speechwaypoint, CHK_speechmode, CHK_speechcustom, CHK_speechbattery, CHK_speechaltwarning,
                 CHK_speecharmdisarm, CHK_speechlowspeed, CHK_speechArmedOnly);
 
-            HlPlate(page, "Video ve HUD");
-            HlField("Video aygıtı", CMB_videosources, 260);
-            HlField("Video biçimi", CMB_videoresolutions, 260);
+            HlPlate(page, "Video and HUD");
+            HlField("Video device", CMB_videosources, 260);
+            HlField("Video format", CMB_videoresolutions, 260);
             HlButton(BUT_videostart, BUT_videostop);
-            HlField("OSD rengi", CMB_osdcolor, 170);
+            HlField("OSD colour", CMB_osdcolor, 170);
             HlCheck(CHK_hudshow, CHK_GDIPlus);
 
-            HlPlate(page, "Kayıt ve diğer");
-            HlField("Günlük klasörü", txt_log_dir, 380);
+            HlPlate(page, "Logs and other");
+            HlField("Log folder", txt_log_dir, 380);
             HlButton(BUT_logdirbrowse, BUT_Joystick, BUT_Vario);
             HlCheck(CHK_Password, chk_analytics, CHK_beta, chk_slowMachine, CHK_mavdebug, chk_temp);
         }

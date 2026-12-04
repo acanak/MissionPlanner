@@ -137,20 +137,20 @@ namespace MissionPlanner.GCSViews
         {
             page.Gap = 12;
 
-            var mode = new MissionPlanner.Hairline.HLPlate("Uçuş modu");
+            var mode = new MissionPlanner.Hairline.HLPlate("Flight mode");
             page.Controls.Add(mode);
             mode.Gap = 8;
             mode.Controls.Add(Pair(Listed(CMB_modes), Sized(BUT_setmode)));
             mode.Controls.Add(Row(3, BUT_quickauto, BUT_quickmanual, BUT_quickrtl));
 
-            var command = new MissionPlanner.Hairline.HLPlate("Komut");
+            var command = new MissionPlanner.Hairline.HLPlate("Command");
             page.Controls.Add(command);
             command.Gap = 8;
             command.Controls.Add(Pair(Listed(CMB_action), Sized(BUTactiondo)));
             command.Controls.Add(Pair(Listed(CMB_setwp), Sized(BUT_setwp)));
             command.Controls.Add(Pair(Listed(CMB_mountmode), Sized(BUT_mountmode)));
 
-            var values = new MissionPlanner.Hairline.HLPlate("Değerler");
+            var values = new MissionPlanner.Hairline.HLPlate("Values");
             page.Controls.Add(values);
             values.Gap = 8;
             var valueRow = new MissionPlanner.Hairline.HLFlow();
@@ -164,12 +164,12 @@ namespace MissionPlanner.GCSViews
             }
             values.Controls.Add(valueRow);
 
-            var mission = new MissionPlanner.Hairline.HLPlate("Görev");
+            var mission = new MissionPlanner.Hairline.HLPlate("Mission");
             page.Controls.Add(mission);
             mission.Gap = 8;
             mission.Controls.Add(Row(2, BUTrestartmission, BUT_resumemis, BUT_abortland, BUT_clear_track, BUT_Homealt));
 
-            var vehicle = new MissionPlanner.Hairline.HLPlate("Araç");
+            var vehicle = new MissionPlanner.Hairline.HLPlate("Vehicle");
             page.Controls.Add(vehicle);
             vehicle.Gap = 8;
             vehicle.Controls.Add(Row(2, BUT_ARM, BUT_joystick, BUT_RAWSensor, BUT_SendMSG));

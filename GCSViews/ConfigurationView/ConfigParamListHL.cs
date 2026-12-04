@@ -82,7 +82,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 shown.Add(item);
             }
             table.Show(shown);
-            note.Text = shown.Count + " parametre gösteriliyor · toplam " + all.Count;
+            note.Text = shown.Count + " parameters shown · total " + all.Count;
         }
 
         private void Counts()
@@ -109,7 +109,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 }
                 catch (Exception ex)
                 {
-                    CustomMessageBox.Show("Dosya okunamadı: " + ex.Message, Strings.ERROR);
+                    CustomMessageBox.Show("Could not read the file: " + ex.Message, Strings.ERROR);
                     return;
                 }
                 int differ = 0, unknown = file.Count;
@@ -134,8 +134,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 Counts();
                 Filter();
                 RefreshStatus();
-                note.Text = "Dosyadan " + differ + " değer uçaktakinden farklı; yazılmadan önce gözden geçirin." +
-                            (unknown > 0 ? " Dosyadaki " + unknown + " parametre bu uçakta yok." : "");
+                note.Text = "From file " + differ + " values differ from the aircraft; review before writing." +
+                            (unknown > 0 ? " In the file " + unknown + " parameters are not on this aircraft." : "");
             }
         }
 
@@ -159,11 +159,11 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 try
                 {
                     ParamFile.SaveParamFile(dialog.FileName, data);
-                    note.Text = all.Count + " parametre dosyaya kaydedildi.";
+                    note.Text = all.Count + " parameters saved to the file.";
                 }
                 catch (Exception ex)
                 {
-                    CustomMessageBox.Show("Dosya yazılamadı: " + ex.Message, Strings.ERROR);
+                    CustomMessageBox.Show("Could not write the file: " + ex.Message, Strings.ERROR);
                 }
             }
         }
@@ -209,7 +209,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         protected override void Build(HLStack page)
         {
-            Heading("Parametre listesi", "Bütün parametreler");
+            Heading("Parameter list", "All parameters");
             all.Clear();
             prefixes.Clear();
 
@@ -239,13 +239,13 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             top.EqualHeight = false;
             page.Controls.Add(top);
             search = new HLSearch();
-            search.Hint = "Parametre adında ara";
+            search.Hint = "Search in parameter names";
             search.Changed += delegate { Filter(); };
             top.Add(search, 2.2f);
             var files = new HLFlow();
-            var load = new HLButton("Dosyadan yükle");
+            var load = new HLButton("Install from file");
             load.Click += delegate { LoadFile(); };
-            var save = new HLButton("Dosyaya kaydet");
+            var save = new HLButton("Save to file");
             save.Click += delegate { SaveFile(); };
             files.Controls.Add(load);
             files.Controls.Add(save);
@@ -256,9 +256,9 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             page.Controls.Add(body);
             groups = new HLList();
             groups.Tall = () => ViewHeight - 150;
-            groups.Names.Add("Tümü");
+            groups.Names.Add("All");
             groups.Counts.Add("");
-            groups.Names.Add("Değişenler");
+            groups.Names.Add("Changed");
             groups.Counts.Add("");
             foreach (string prefix in prefixes)
             {

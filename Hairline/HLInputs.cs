@@ -424,7 +424,7 @@ namespace MissionPlanner.Hairline
                 format.LineAlignment = StringAlignment.Center;
                 format.FormatFlags = StringFormatFlags.NoWrap;
                 format.Trimming = StringTrimming.EllipsisCharacter;
-                g.DrawString(Shown, HL.Ui(FaceSize), brush, new RectangleF(10, 0, Width - 32, Height), format);
+                g.DrawString(HLLang.T(Shown), HL.Ui(FaceSize), brush, new RectangleF(10, 0, Width - 32, Height), format);
             }
             float x = Width - 16, y = Height / 2f;
             using (var pen = new Pen(Available ? HL.Muted : HL.Dim, 1.2f))
@@ -1148,7 +1148,7 @@ namespace MissionPlanner.Hairline
                     StringAlignment.Near);
                 y += 15;
             }
-            HL.Text_(g, Box.Present ? Param : Param + "  ·  uçakta yok", HL.Mono(7.5f), HL.Muted,
+            HL.Text_(g, Box.Present ? Param : Param + "  ·  not on the aircraft", HL.Mono(7.5f), HL.Muted,
                 new RectangleF(0, y + 1, textWidth, 16), StringAlignment.Near, StringAlignment.Near);
 
             HL.Text_(g, Unit, HL.Mono(7.5f), HL.Muted, new RectangleF(Width - 34, 0, 34, Height), StringAlignment.Near,
@@ -1215,7 +1215,7 @@ namespace MissionPlanner.Hairline
                     StringAlignment.Near);
                 y += 15;
             }
-            HL.Text_(g, Box.Available ? Param : Param + "  ·  uçakta yok", HL.Mono(7.5f), HL.Muted,
+            HL.Text_(g, Box.Available ? Param : Param + "  ·  not on the aircraft", HL.Mono(7.5f), HL.Muted,
                 new RectangleF(0, y + 1, textWidth, 16), StringAlignment.Near, StringAlignment.Near);
         }
     }

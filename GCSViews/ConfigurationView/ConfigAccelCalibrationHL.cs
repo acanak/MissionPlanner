@@ -15,7 +15,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
     public class ConfigAccelCalibrationHL : HLPage, IDeactivate
     {
         private static readonly string[] Attitudes = {"acc_level", "acc_leftside", "acc_rightside", "acc_nosedown", "acc_noseup", "acc_back"};
-        private static readonly string[] Names = {"Düz", "Sol yana", "Sağ yana", "Burun aşağı", "Burun yukarı", "Sırt üstü"};
+        private static readonly string[] Names = {"Level", "On its left side", "On its right side", "Nose down", "Nose up", "On its back"};
 
         private readonly List<HLPlate> tiles = new List<HLPlate>();
         private readonly List<HLKeyValue> labels = new List<HLKeyValue>();
@@ -32,7 +32,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 int position = i + 1;
                 bool now = calibrating && asked == position, done = calibrating && asked > position;
                 tiles[i].Border = now ? HL.Amber : (done ? HL.Accent : HL.Line);
-                labels[i].Value = now ? "şimdi" : (done ? "tamam" : "");
+                labels[i].Value = now ? "now" : (done ? "done" : "");
                 labels[i].ValueColor = now ? HL.Amber : HL.Accent;
                 tiles[i].Invalidate(true);
             }
@@ -92,9 +92,9 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                         MainV2.comPort.sysidcurrent, (byte) MainV2.comPort.compidcurrent);
                     sub2 = MainV2.comPort.SubscribeToPacketType(MAVLink.MAVLINK_MSG_ID.COMMAND_LONG, Received,
                         MainV2.comPort.sysidcurrent, (byte) MainV2.comPort.compidcurrent);
-                    start.Text = "Bu konumu onayla";
+                    start.Text = "Confirm this position";
                     start.Invalidate();
-                    Say("Uçağın istediği konum bekleniyor…", HL.Amber);
+                    Say("Waiting for the position the aircraft asks for…", HL.Amber);
                     Mark();
                 }
                 else
@@ -133,13 +133,13 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                                 }
                                 calibrating = false;
                                 Unsubscribe();
-                                start.Text = "Kalibrasyonu başlat";
+                                start.Text = "Start calibration";
                                 start.Invalidate();
                                 if (!good)
                                 {
                                     Mark();
                                 }
-                                Say(good ? "Kalibrasyon başarılı." : "Kalibrasyon başarısız: " + text, good ? HL.Accent : HL.Amber);
+                                Say(good ? "Calibration successful." : "Calibration failed: " + text, good ? HL.Accent : HL.Amber);
                             }
                             else
                             {
@@ -160,7 +160,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                             {
                                 asked = position;
                                 Mark();
-                                Say("Uçağı şu konuma getirin ve sabit tutun: " + Names[position - 1] + ". Sonra onaylayın.", HL.Amber);
+                                Say("Put the aircraft in this position and hold it still: " + Names[position - 1] + ". Then confirm.", HL.Amber);
                             }
                         });
                     }
@@ -194,14 +194,14 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         protected override void Build(HLStack page)
         {
-            Heading("İvmeölçer kalibrasyonu", "Altı konumda kalibrasyon, seviye ve basit kalibrasyon");
+            Heading("Accelerometer calibration", "Six-position calibration, level and simple calibration");
             Footer(false);
             tiles.Clear();
             labels.Clear();
             calibrating = false;
             asked = 0;
 
-            var six = Plate(page, "Altı konum", "Uçağı sırayla altı konuma getirin ve her birinde sabit tutup onaylayın.");
+            var six = Plate(page, "Six positions", "Put the aircraft in six positions in turn, hold it still in each and confirm.");
             var row = new HLFlow();
             row.EqualCells = 6;
             for (int i = 0; i < 6; i++)
@@ -224,7 +224,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             six.Controls.Add(new HLText(" "));
             six.Controls.Add(message);
             var actions = new HLFlow();
-            start = new HLButton("Kalibrasyonu başlat");
+            start = new HLButton("Start calibration");
             start.Width = 190;
             start.Solid = true;
             start.Click += delegate { StartOrConfirm(); };
@@ -234,18 +234,18 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             var lower = new HLColumns();
             lower.EqualHeight = false;
             page.Controls.Add(lower);
-            var level = new HLPlate("Seviye");
-            level.Controls.Add(new HLText("Uçağı uçuştaki düz duruşuna getirin. Kontrolcünün gövdeye göre küçük eğimini giderir."));
-            var levelButton = new HLButton("Seviyeyi kalibre et");
-            levelButton.Click += delegate { Send(2, "Seviye kalibrasyonu yapıldı."); };
+            var level = new HLPlate("Level");
+            level.Controls.Add(new HLText("Put the aircraft in its level flight attitude. Removes the small tilt of the controller relative to the airframe."));
+            var levelButton = new HLButton("Calibrate level");
+            levelButton.Click += delegate { Send(2, "Level calibration done."); };
             var levelRow = new HLFlow();
             levelRow.Controls.Add(levelButton);
             level.Controls.Add(levelRow);
             lower.Add(level, 1);
-            var simple = new HLPlate("Basit kalibrasyon");
-            simple.Controls.Add(new HLText("Uçak düz ve hareketsizken tek adımda yapılır. Altı konumlu kalibrasyon kadar doğru değildir."));
-            var simpleButton = new HLButton("Basit kalibrasyon yap");
-            simpleButton.Click += delegate { Send(4, "Basit kalibrasyon yapıldı."); };
+            var simple = new HLPlate("Simple calibration");
+            simple.Controls.Add(new HLText("Done in one step with the aircraft level and still. Not as accurate as the six-position calibration."));
+            var simpleButton = new HLButton("Do simple calibration");
+            simpleButton.Click += delegate { Send(4, "Simple calibration done."); };
             var simpleRow = new HLFlow();
             simpleRow.Controls.Add(simpleButton);
             simple.Controls.Add(simpleRow);

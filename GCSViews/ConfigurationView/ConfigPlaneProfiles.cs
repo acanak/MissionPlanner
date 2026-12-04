@@ -9,7 +9,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         public const int PROFILE_SWITCH = 187;
         public const int MAX_PROFILES = 4;
 
-        public static readonly string[] ProfileNames = {"Normal", "Profil 1", "Profil 2", "Profil 3", "Profil 4"};
+        public static readonly string[] ProfileNames = {"Normal", "Profile 1", "Profile 2", "Profile 3", "Profile 4"};
         private static readonly string[] Attitudes = {"rest", "right", "hard", "left", "climb"};
 
         /// <summary>The number of profiles the firmware was built with</summary>
@@ -31,7 +31,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             var options = new List<Option>();
             if (withNoChange)
             {
-                options.Add(new Option(-1, "Değiştirme"));
+                options.Add(new Option(-1, "No change"));
             }
             int count = ProfileCount();
             for (int n = 0; n <= count; n++)
@@ -48,16 +48,16 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             {
                 if ((int) ParamValue("RC" + n + "_OPTION", 0) == PROFILE_SWITCH)
                 {
-                    found.Add("kanal " + n);
+                    found.Add("channel " + n);
                 }
             }
-            return found.Count == 0 ? "atanmadı" : string.Join(", ", found.ToArray());
+            return found.Count == 0 ? "not assigned" : string.Join(", ", found.ToArray());
         }
 
         private static string Fact(int profile, int bit, string name, string baseName, string unit)
         {
             string value = profile == 0 || ((long) ParamValue("PRF" + profile + "_USE", 0) & (1L << bit)) == 0
-                ? (profile == 0 ? ParamValue(baseName, 0).ToString("0.##") + unit : "temel")
+                ? (profile == 0 ? ParamValue(baseName, 0).ToString("0.##") + unit : "base")
                 : ParamValue("PRF" + profile + "_" + name, 0).ToString("0.##") + unit;
             return value;
         }
@@ -69,26 +69,26 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             bool isDefault = (int) ParamValue("PRF_DEFAULT", 0) == profile;
             card.Border = isDefault ? HL.Accent : HL.Line;
             card.TagLeft = profile.ToString();
-            card.TagRight = isDefault ? "varsayılan" : "";
+            card.TagRight = isDefault ? "default" : "";
             var jet = new HLJet(Attitudes[profile % Attitudes.Length]);
             jet.Answers = false;
             jet.MaxHeight = 190;
             card.Controls.Add(jet);
             card.Controls.Add(new HLText(ProfileNames[profile], HL.Text, HL.UiBold(10)));
-            card.Controls.Add(new HLKeyValue("Roll hızı", Fact(profile, 2, "RLL_RATE", "FBWX_RLL_RATE", " °/s")));
-            card.Controls.Add(new HLKeyValue("g üst sınırı", Fact(profile, 3, "G_MAX", "FBWX_G_MAX", "")));
+            card.Controls.Add(new HLKeyValue("Roll rate", Fact(profile, 2, "RLL_RATE", "FBWX_RLL_RATE", " °/s")));
+            card.Controls.Add(new HLKeyValue("g upper limit", Fact(profile, 3, "G_MAX", "FBWX_G_MAX", "")));
             bool servos = profile > 0 && ((long) ParamValue("PRF" + profile + "_USE", 0) & 1) != 0;
-            card.Controls.Add(new HLKeyValue("Servo düzeni", servos ? "kendi düzeni" : "temel"));
+            card.Controls.Add(new HLKeyValue("Servo layout", servos ? "own layout" : "base"));
             return card;
         }
 
         protected override void Build(HLStack page)
         {
-            Heading("Profiller", "Hangi profil ne zaman kullanılır");
+            Heading("Profiles", "Which profile is used when");
 
             if (!HasParam("PRF_ENABLE"))
             {
-                Plate(page, "Uçuş profilleri", "Bu uçaktaki yazılımda uçuş profilleri yok (PRF_ENABLE parametresi bulunamadı).");
+                Plate(page, "Flight profiles", "The software on this aircraft has no flight profiles (PRF_ENABLE parameter not found).");
                 return;
             }
 
@@ -106,27 +106,27 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             var top = new HLColumns();
             top.EqualHeight = false;
             page.Controls.Add(top);
-            var general = new HLPlate("Genel");
-            Choice(general, "Profilleri etkinleştir", "yeniden başlatma ister", "PRF_ENABLE", new Option(0, "Kapalı"),
-                new Option(1, "Etkin"));
+            var general = new HLPlate("General");
+            Choice(general, "Enable profiles", "needs a restart", "PRF_ENABLE", new Option(0, "Off"),
+                new Option(1, "Enabled"));
             top.Add(general, 1);
             if (!HasParam("PRF_DEFAULT"))
             {
-                general.Controls.Add(new HLText("Diğer ayarlar, etkinleştirip uçağı yeniden başlattıktan ve parametreleri yeniledikten sonra görünür."));
+                general.Controls.Add(new HLText("The other settings show after enabling, restarting the aircraft and refreshing the parameters."));
                 return;
             }
-            Choice(general, "Varsayılan profil", null, "PRF_DEFAULT", Profiles(false));
-            Choice(general, "Otomatik modlarda ve RC failsafe'te", null, "PRF_AUTO", Profiles(false));
-            Number(general, "Geçiş süresi", "0 = harmanlamasız", "PRF_BLEND_T", 0, 5, 0.1, "s");
+            Choice(general, "Default profile", null, "PRF_DEFAULT", Profiles(false));
+            Choice(general, "In automatic modes and in RC failsafe", null, "PRF_AUTO", Profiles(false));
+            Number(general, "Transition time", "0 = no blending", "PRF_BLEND_T", 0, 5, 0.1, "s");
 
-            var rc = new HLPlate("RC anahtarı");
+            var rc = new HLPlate("RC switch");
             rc.Controls.Add(new HLSwitch3(new[] {ProfileNames[0], ProfileNames[1], ProfileNames[2]}));
-            rc.Controls.Add(new HLText("Düşük konum her zaman geri dönüş yoludur. Atamak için kanalın RCn_OPTION parametresini 187 yapın."));
-            rc.Controls.Add(new HLKeyValue("Şu an atanmış", SwitchChannels()));
+            rc.Controls.Add(new HLText("The low position is always the way back. To assign, set the channel's RCn_OPTION parameter to 187."));
+            rc.Controls.Add(new HLKeyValue("Assigned now", SwitchChannels()));
             top.Add(rc, 1);
 
-            var byMode = Plate(page, "Uçuş moduna göre profil",
-                "Mod anahtarının her konumu için. \"Değiştirme\" o konumda profili olduğu gibi bırakır.");
+            var byMode = Plate(page, "Profile by flight mode",
+                "For each position of the mode switch. \"No change\" leaves the profile as it is in that position.");
             var rail = new HLFlow();
             rail.EqualCells = 6;
             Option[] modes = ConfigFBWX.FlightModes();
@@ -145,16 +145,16 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
             byMode.Controls.Add(rail);
 
-            var order = Plate(page, "Seçim sırası", null);
-            order.Controls.Add(new HLKeyValue("1  Otomatik mod, AUTOTUNE veya uçuşta tuning etkinse", "otomatik profil ya da Normal"));
-            order.Controls.Add(new HLKeyValue("2  RC anahtarı atanmışsa", "anahtarın konumu"));
-            order.Controls.Add(new HLKeyValue("3  Mod anahtarı konumuna profil atanmışsa", "o profil"));
-            order.Controls.Add(new HLKeyValue("4  Hiçbiri değilse", "varsayılan profil"));
-            var wait = new HLText("AHRS sağlıksızken, FBWX toparlanırken veya RC failsafe sırasında geçiş bekletilir; " +
-                                  "5 s içinde olmazsa istek düşer.");
+            var order = Plate(page, "Order of choice", null);
+            order.Controls.Add(new HLKeyValue("1  In an automatic mode, AUTOTUNE or in-flight tuning", "automatic profile or Normal"));
+            order.Controls.Add(new HLKeyValue("2  If an RC switch is assigned", "position of the switch"));
+            order.Controls.Add(new HLKeyValue("3  If a profile is assigned to the mode switch position", "that profile"));
+            order.Controls.Add(new HLKeyValue("4  If none of these", "default profile"));
+            var wait = new HLText("A change is held while the AHRS is unhealthy, FBWX is recovering or during RC failsafe; " +
+                                  "if it cannot be made within 5 s the request is dropped.");
             order.Controls.Add(wait);
-            order.Controls.Add(new HLText("Bir profil devredeyken parametre listesinden \"tüm parametreleri yaz\" kullanmayın: " +
-                                          "profil değerleri temel ayarın üzerine kalıcı yazılır.", HL.Amber, HL.Ui(9)));
+            order.Controls.Add(new HLText("Do not use \"write all parameters\" from the parameter list while a profile is active: " +
+                                          "the profile values would be written permanently over the base setup.", HL.Amber, HL.Ui(9)));
         }
     }
 }

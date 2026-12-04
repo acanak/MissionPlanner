@@ -27,8 +27,8 @@ namespace MissionPlanner.GCSViews
             }
             Controls.Add(kept);
 
-            page.Title = "Yardım";
-            page.Sub = "Güncelleme, konsol ve kısa bilgiler";
+            page.Title = "Help";
+            page.Sub = "Update, console and short notes";
             page.Content = BuildPage;
             page.Dock = DockStyle.Fill;
             Controls.Add(page);
@@ -40,27 +40,27 @@ namespace MissionPlanner.GCSViews
             upper.EqualHeight = false;
             stack.Controls.Add(upper);
 
-            var update = new MissionPlanner.Hairline.HLPlate("Güncelleme");
+            var update = new MissionPlanner.Hairline.HLPlate("Update");
             update.Controls.Add(new MissionPlanner.Hairline.HLText(
-                "Mission Planner'ın yeni sürümü olup olmadığına bakar. Beta sürümü denenmemiş değişiklikler içerebilir."));
+                "Checks whether there is a new release of Mission Planner. The beta release may contain untested changes."));
             var updateRow = new MissionPlanner.Hairline.HLFlow();
             if (!Program.WindowsStoreApp)
             {
-                var check = new MissionPlanner.Hairline.HLButton("Güncelleme denetle");
+                var check = new MissionPlanner.Hairline.HLButton("Check for update");
                 check.Click += delegate { BUT_updatecheck_Click(this, EventArgs.Empty); };
                 updateRow.Controls.Add(check);
-                var beta = new MissionPlanner.Hairline.HLButton("Beta sürümüne geç");
+                var beta = new MissionPlanner.Hairline.HLButton("Move to beta release");
                 beta.Click += delegate { BUT_betaupdate_Click(this, EventArgs.Empty); };
                 updateRow.Controls.Add(beta);
             }
-            var log = new MissionPlanner.Hairline.HLButton("Değişiklik günlüğü");
+            var log = new MissionPlanner.Hairline.HLButton("Change log");
             log.Click += delegate { linkLabel1_LinkClicked(this, null); };
             updateRow.Controls.Add(log);
             update.Controls.Add(updateRow);
             upper.Add(update, 1);
 
-            var console = new MissionPlanner.Hairline.HLPlate("Konsol");
-            var show = new MissionPlanner.Hairline.HLToggle("Konsol penceresini göster", "bir sonraki açılışta geçerli olur");
+            var console = new MissionPlanner.Hairline.HLPlate("Console");
+            var show = new MissionPlanner.Hairline.HLToggle("Show console window", "takes effect at the next start");
             show.Divider = false;
             try
             {
@@ -91,7 +91,7 @@ namespace MissionPlanner.GCSViews
             }
             if (words != "")
             {
-                var about = new MissionPlanner.Hairline.HLPlate("Bilgi");
+                var about = new MissionPlanner.Hairline.HLPlate("About");
                 var text = new MissionPlanner.Hairline.HLText(words);
                 text.MaxWidth = 900;
                 about.Controls.Add(text);

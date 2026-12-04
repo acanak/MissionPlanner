@@ -127,11 +127,11 @@ namespace MissionPlanner.GCSViews
             // ---- the row above the list of commands
             planStrip = new MissionPlanner.Hairline.HLFlow();
             planStrip.Gap = 14;
-            PlanField("WP yarıçapı", TXT_WPRad, 80);
-            PlanField("Loiter yarıçapı", TXT_loiterrad, 96);
-            PlanField("Varsayılan irtifa", TXT_DefaultAlt, 104);
-            PlanField("İrtifa türü", CMB_altmode, 120);
-            PlanField("İrtifa uyarısı", TXT_altwarn, 90);
+            PlanField("WP radius", TXT_WPRad, 80);
+            PlanField("Loiter radius", TXT_loiterrad, 96);
+            PlanField("Default altitude", TXT_DefaultAlt, 104);
+            PlanField("Altitude type", CMB_altmode, 120);
+            PlanField("Altitude warning", TXT_altwarn, 90);
             PlanField("", CHK_verifyheight, 120);
             PlanField("", CHK_splinedefault, 110);
             PlanField("", chk_usemavftp, 90);
@@ -184,7 +184,7 @@ namespace MissionPlanner.GCSViews
         {
             page.Gap = 12;
 
-            var mission = new MissionPlanner.Hairline.HLPlate("Görev");
+            var mission = new MissionPlanner.Hairline.HLPlate("Mission");
             page.Controls.Add(mission);
             mission.Gap = 8;
             mission.Controls.Add(PlanRow(2, BUT_read, BUT_write));
@@ -192,7 +192,7 @@ namespace MissionPlanner.GCSViews
             mission.Controls.Add(PlanRow(2, BUT_loadwpfile, BUT_saveWPFile));
             mission.Controls.Add(PlanSized(lbl_wpfile, 16));
 
-            var map = new MissionPlanner.Hairline.HLPlate("Harita");
+            var map = new MissionPlanner.Hairline.HLPlate("Map");
             page.Controls.Add(map);
             map.Gap = 8;
             var kind = new MissionPlanner.Hairline.HLComboMirror(comboBoxMapType);
@@ -208,10 +208,10 @@ namespace MissionPlanner.GCSViews
             map.Controls.Add(progressBarInjectCustomMap);
             map.Controls.Add(PlanSized(lbl_status, 16));
 
-            var home = new MissionPlanner.Hairline.HLPlate("Ev konumu");
+            var home = new MissionPlanner.Hairline.HLPlate("Home position");
             page.Controls.Add(home);
             home.Gap = 8;
-            var names = new[] {"Enlem", "Boylam", "Yükseklik"};
+            var names = new[] {"Latitude", "Longitude", "Altitude"};
             var boxes = new Control[] {TXT_homelat, TXT_homelng, TXT_homealt};
             for (int i = 0; i < boxes.Length; i++)
             {
@@ -222,7 +222,7 @@ namespace MissionPlanner.GCSViews
                 MissionPlanner.Hairline.HLSkin.Apply(boxes[i]);
             }
 
-            var pointer = new MissionPlanner.Hairline.HLPlate("İmleç");
+            var pointer = new MissionPlanner.Hairline.HLPlate("Pointer");
             page.Controls.Add(pointer);
             pointer.Gap = 8;
             coords1.Dock = DockStyle.None;

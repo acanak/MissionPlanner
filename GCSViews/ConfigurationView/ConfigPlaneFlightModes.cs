@@ -23,7 +23,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 {
                     last = now;
                     band.Invalidate();
-                    input.Value = now < 800 ? "giriş yok" : now.ToString("0") + " µs · konum " + HLModeBand.Position(now);
+                    input.Value = now < 800 ? "no input" : now.ToString("0") + " µs · position " + HLModeBand.Position(now);
                     input.Invalidate();
                 }
             };
@@ -59,31 +59,31 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         protected override void Build(HLStack page)
         {
-            Heading("Uçuş modları", "Mod anahtarının her konumundaki mod");
+            Heading("Flight modes", "The mode at each position of the mode switch");
             timer.Stop();
             last = -1;
             Option[] modes = ConfigFBWX.FlightModes();
 
-            var top = Plate(page, "Mod anahtarı", null);
+            var top = Plate(page, "Mode switch", null);
             band = new HLModeBand(position => ModeName(position, modes), Input);
             top.Controls.Add(band);
-            input = new HLKeyValue("Mod kanalındaki giriş", "");
+            input = new HLKeyValue("Input on the mode channel", "");
             top.Controls.Add(input);
 
             var lower = new HLColumns();
             lower.EqualHeight = false;
             page.Controls.Add(lower);
-            var positions = new HLPlate("Konumlar");
+            var positions = new HLPlate("Positions");
             for (int i = 1; i <= 6; i++)
             {
-                Choice(positions, "Uçuş modu " + i, ConfigFBWX.SwitchBands[i - 1] + " µs", "FLTMODE" + i, modes);
+                Choice(positions, "Flight mode " + i, ConfigFBWX.SwitchBands[i - 1] + " µs", "FLTMODE" + i, modes);
             }
             lower.Add(positions, 1.5f);
-            var sw = new HLPlate("Anahtar");
-            Number(sw, "Mod kanalı", null, "FLTMODE_CH", 1, 16, 1, "");
-            Choice(sw, "Başlangıç modu", null, "INITIAL_MODE", modes);
-            sw.Controls.Add(new HLText("FBWX roll ve pitch yüzeyi olmayan gövdede devreye girmez. Her konuma hangi " +
-                                       "profilin bağlı olduğu Config altındaki Profiller sayfasındadır."));
+            var sw = new HLPlate("Switch");
+            Number(sw, "Mode channel", null, "FLTMODE_CH", 1, 16, 1, "");
+            Choice(sw, "Initial mode", null, "INITIAL_MODE", modes);
+            sw.Controls.Add(new HLText("FBWX does not engage on an airframe without roll and pitch surfaces. Which " +
+                                       "profile is tied to each position is on the Profiles page under Config."));
             lower.Add(sw, 1);
             timer.Start();
         }

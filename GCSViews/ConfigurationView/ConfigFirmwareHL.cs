@@ -23,14 +23,14 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         };
 
         private static readonly string[] Kinds = {"plane", "copter", "heli", "rover", "sub", "tracker"};
-        private static readonly string[] Names = {"Uçak", "Kopter", "Helikopter", "Kara aracı", "Denizaltı", "Anten izleyici"};
+        private static readonly string[] Names = {"Plane", "Copter", "Helicopter", "Rover", "Sub", "Antenna tracker"};
 
         private static readonly APFirmware.RELEASE_TYPES[] Releases =
         {
             APFirmware.RELEASE_TYPES.OFFICIAL, APFirmware.RELEASE_TYPES.BETA, APFirmware.RELEASE_TYPES.DEV
         };
 
-        private static readonly string[] ReleaseNames = {"Kararlı", "Beta", "Geliştirme"};
+        private static readonly string[] ReleaseNames = {"Stable", "Beta", "Development"};
 
         private readonly ConfigFirmwareManifest engine = new ConfigFirmwareManifest();
         private readonly List<HLText> versions = new List<HLText>();
@@ -88,7 +88,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             every.Invalidate();
             foreach (HLText version in versions)
             {
-                version.Text = "liste alınıyor…";
+                version.Text = "getting the list…";
             }
             for (int i = 0; i < channels.Count; i++)
             {
@@ -136,7 +136,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                         for (int i = 0; i < versions.Count; i++)
                         {
                             bool there = texts != null && texts[i] != null;
-                            versions[i].Text = there ? texts[i] : "yok";
+                            versions[i].Text = there ? texts[i] : "none";
                             installs[i].Enabled = there;
                             installs[i].Invalidate();
                         }
@@ -144,7 +144,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                         every.Invalidate();
                         if (texts == null)
                         {
-                            Say("Firmware listesi alınamadı. İnternet bağlantısını kontrol edin.", HL.Amber);
+                            Say("Could not get the firmware list. Check the internet connection.", HL.Amber);
                         }
                     });
                 }
@@ -169,14 +169,14 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         protected override void Build(HLStack page)
         {
-            Heading("Firmware yükle", "Karta ArduPilot yazılımı yükleme");
+            Heading("Install firmware", "Loading ArduPilot software onto the board");
             Footer(false);
             versions.Clear();
             installs.Clear();
             channels.Clear();
             percent = 0;
 
-            var channel = Plate(page, "Sürüm kanalı", "Kararlı sürüm uçuş için önerilir. Beta ve geliştirme sürümleri denenmemiş değişiklikler içerebilir.");
+            var channel = Plate(page, "Release channel", "The stable release is recommended for flying. Beta and development releases may contain untested changes.");
             var channelRow = new HLFlow();
             for (int i = 0; i < Releases.Length; i++)
             {
@@ -197,8 +197,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
             channel.Controls.Add(channelRow);
 
-            var vehicles = Plate(page, "Araç",
-                "Kartı USB ile bağlayın; bağlantı kurmadan bu ekranda bekleyin. Araç seçildiğinde kart bulunur, yazılım indirilir ve yüklenir.");
+            var vehicles = Plate(page, "Vehicle",
+                "Plug the board in over USB and wait on this screen without connecting. When a vehicle is chosen the board is found and the software is downloaded and installed.");
             var tiles = new HLFlow();
             tiles.EqualCells = 6;
             for (int i = 0; i < Types.Length; i++)
@@ -214,7 +214,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 var version = new HLText("", HL.Muted, HL.Mono(8));
                 tile.Controls.Add(version);
                 versions.Add(version);
-                var install = new HLButton("Yükle");
+                var install = new HLButton("Install");
                 install.Width = 90;
                 install.Click += delegate { Install(index); };
                 installs.Add(install);
@@ -225,11 +225,11 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
             vehicles.Controls.Add(tiles);
 
-            var status = Plate(page, "Durum", null);
-            progress = new HLProgress("Yükleme");
-            progress.Show(0, "bekliyor", HL.Accent);
+            var status = Plate(page, "Status", null);
+            progress = new HLProgress("Upload");
+            progress.Show(0, "waiting", HL.Accent);
             status.Controls.Add(progress);
-            state = new HLText("Kart takıldığında burada görünür.");
+            state = new HLText("A board shows here when it is plugged in.");
             state.MaxWidth = 1200;
             status.Controls.Add(state);
 
@@ -237,17 +237,17 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             lower.EqualHeight = false;
             page.Controls.Add(lower);
 
-            var other = new HLPlate("Başka yazılım");
-            other.Controls.Add(new HLText("Listedeki bütün kartlar ve sürümler arasından seçin ya da bilgisayardaki bir firmware dosyasını yükleyin."));
+            var other = new HLPlate("Other software");
+            other.Controls.Add(new HLText("Choose among every board and release in the list, or install a firmware file from this computer."));
             var otherRow = new HLFlow();
-            every = new HLButton("Tüm seçenekler");
+            every = new HLButton("All options");
             every.Click += delegate
             {
                 percent = 0;
                 engine.Upload(APFirmware.MAV_TYPE.Copter, true);
             };
             otherRow.Controls.Add(every);
-            var file = new HLButton("Dosyadan yükle");
+            var file = new HLButton("Install from file");
             file.Click += delegate
             {
                 percent = 0;
@@ -258,14 +258,14 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             lower.Add(other, 1);
 
             var boot = new HLPlate("Bootloader");
-            var warning = new HLText("Bootloader güncellemesi yarıda kalırsa kart kullanılamaz hale gelebilir. Yalnızca gerekliyse yapın.");
+            var warning = new HLText("If a bootloader update is interrupted the board may become unusable. Do it only when needed.");
             warning.Color = HL.Amber;
             boot.Controls.Add(warning);
             var bootRow = new HLFlow();
-            var enter = new HLButton("Bootloader'a geç");
+            var enter = new HLButton("Enter bootloader");
             enter.Click += delegate { engine.EnterBootloader(); };
             bootRow.Controls.Add(enter);
-            var update = new HLButton("Bootloader'ı güncelle");
+            var update = new HLButton("Update bootloader");
             update.Click += delegate { engine.UpdateBootloader(); };
             bootRow.Controls.Add(update);
             boot.Controls.Add(bootRow);

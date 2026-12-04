@@ -149,8 +149,8 @@ namespace MissionPlanner.GCSViews
             }
 
             side = new MissionPlanner.Hairline.HLHostPage();
-            side.Title = "Simülasyon";
-            side.Sub = "Bilgisayarda çalışan sanal araç";
+            side.Title = "Simulation";
+            side.Sub = "A virtual vehicle running on this computer";
             side.Content = BuildSide;
             side.Dock = DockStyle.Right;
             side.Width = 400;
@@ -174,14 +174,14 @@ namespace MissionPlanner.GCSViews
 
         private void BuildSide(MissionPlanner.Hairline.HLStack page)
         {
-            var vehicles = new MissionPlanner.Hairline.HLPlate("Araç");
+            var vehicles = new MissionPlanner.Hairline.HLPlate("Vehicle");
             page.Controls.Add(vehicles);
             vehicles.Controls.Add(new MissionPlanner.Hairline.HLText(
-                "Ev konumu haritadaki H işaretidir; sürükleyerek taşıyın. Araç seçildiğinde yazılım indirilir ve simülasyon başlar."));
+                "The home position is the H mark on the map; drag it to move. When a vehicle is chosen the software is downloaded and the simulation starts."));
             var tiles = new MissionPlanner.Hairline.HLFlow();
             tiles.EqualCells = 2;
             var kinds = new[] {"plane", "copter", "heli", "rover"};
-            var names = new[] {"Uçak", "Kopter", "Helikopter", "Kara aracı"};
+            var names = new[] {"Plane", "Copter", "Helicopter", "Rover"};
             var starts = new EventHandler[] {pictureBoxplane_Click, pictureBoxquad_Click, pictureBoxheli_Click, pictureBoxrover_Click};
             for (int i = 0; i < kinds.Length; i++)
             {
@@ -195,7 +195,7 @@ namespace MissionPlanner.GCSViews
                 var name = new MissionPlanner.Hairline.HLText(names[i], MissionPlanner.Hairline.HL.Text,
                     MissionPlanner.Hairline.HL.UiBold(9.5f));
                 tile.Controls.Add(name);
-                var start = new MissionPlanner.Hairline.HLButton("Başlat");
+                var start = new MissionPlanner.Hairline.HLButton("Start");
                 start.Width = 90;
                 start.Click += delegate { begin(this, EventArgs.Empty); };
                 var row = new MissionPlanner.Hairline.HLFlow();
@@ -205,11 +205,11 @@ namespace MissionPlanner.GCSViews
             }
             vehicles.Controls.Add(tiles);
 
-            var settings = new MissionPlanner.Hairline.HLPlate("Ayarlar");
+            var settings = new MissionPlanner.Hairline.HLPlate("Settings");
             page.Controls.Add(settings);
 
             var version = new MissionPlanner.Hairline.HLCombo();
-            version.Items.AddRange(new object[] {"En yeni (geliştirme)", "Beta", "Kararlı", "İndirme, eldekini kullan"});
+            version.Items.AddRange(new object[] {"Latest (development)", "Beta", "Stable", "No download, use what is here"});
             version.SelectedIndex = Math.Max(0, Math.Min(3, cmb_version.SelectedIndex));
             version.SelectedIndexChanged += delegate
             {
@@ -222,10 +222,10 @@ namespace MissionPlanner.GCSViews
                 }
                 version.Changed = false;
             };
-            Labelled(settings, "Yazılım sürümü", version);
+            Labelled(settings, "Software release", version);
 
             var model = new MissionPlanner.Hairline.HLCombo();
-            model.Items.Add("araca göre (varsayılan)");
+            model.Items.Add("by vehicle (default)");
             foreach (object item in cmb_model.Items)
             {
                 if (item != null && item.ToString() != "")
@@ -251,7 +251,7 @@ namespace MissionPlanner.GCSViews
                 num_simspeed.Value = (decimal) Math.Round(speed.Value);
                 speed.Changed = false;
             };
-            Labelled(settings, "Hız çarpanı", speed);
+            Labelled(settings, "Speed-up", speed);
 
             var heading = new MissionPlanner.Hairline.HLNumberBox();
             heading.Minimum = (double) NUM_heading.Minimum;
@@ -262,15 +262,15 @@ namespace MissionPlanner.GCSViews
                 NUM_heading.Value = (decimal) Math.Round(heading.Value);
                 heading.Changed = false;
             };
-            Labelled(settings, "Başlangıç yönü (derece)", heading);
+            Labelled(settings, "Initial heading (degrees)", heading);
 
             var extra = new MissionPlanner.Hairline.HLSearch();
-            extra.Hint = "yok";
+            extra.Hint = "none";
             extra.Query = txt_cmdline.Text;
             extra.Changed += delegate { txt_cmdline.Text = extra.Query; };
-            Labelled(settings, "Ek komut satırı", extra);
+            Labelled(settings, "Extra command line", extra);
 
-            var wipe = new MissionPlanner.Hairline.HLToggle("Parametreleri sıfırla", "başlarken kayıtlı ayarları siler");
+            var wipe = new MissionPlanner.Hairline.HLToggle("Reset parameters", "wipes the saved settings at start");
             wipe.Checked = chk_wipe.Checked;
             wipe.CheckedChanged += delegate
             {
@@ -279,11 +279,11 @@ namespace MissionPlanner.GCSViews
             };
             settings.Controls.Add(wipe);
 
-            var swarm = new MissionPlanner.Hairline.HLPlate("Sürü");
+            var swarm = new MissionPlanner.Hairline.HLPlate("Swarm");
             page.Controls.Add(swarm);
-            swarm.Controls.Add(new MissionPlanner.Hairline.HLText("Aynı anda birden çok sanal araç başlatır; kaç araç olacağı sorulur."));
+            swarm.Controls.Add(new MissionPlanner.Hairline.HLText("Starts several virtual vehicles at once; asks how many."));
             var swarmRow = new MissionPlanner.Hairline.HLFlow();
-            var swarmNames = new[] {"Kopter", "Uçak", "Kara aracı", "Zincir"};
+            var swarmNames = new[] {"Copter", "Plane", "Rover", "Chain"};
             var swarmStarts = new EventHandler[] {but_swarmlink_Click, but_swarmplane_Click, but_swarmrover_Click, but_swarmseq_Click};
             for (int i = 0; i < swarmNames.Length; i++)
             {

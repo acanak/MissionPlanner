@@ -124,6 +124,17 @@ namespace MissionPlanner.Hairline
         public static void Style(MenuStrip menu, ToolStripItem connect, ToolStripItem[] screens, Control connection)
         {
             HLDropRenderer.Use();
+            // the first screen is named for what is done there
+            try
+            {
+                if (screens != null && screens.Length > 0)
+                {
+                    screens[0].Text = HLLang.T("FLIGHT");
+                }
+            }
+            catch (Exception)
+            {
+            }
             try
             {
                 Connect = connect;

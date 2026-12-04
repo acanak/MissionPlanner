@@ -79,8 +79,8 @@ namespace MissionPlanner.Hairline
         private readonly HLStack root = new HLStack();
         private readonly Bar header = new Bar();
         private readonly Bar footer = new Bar();
-        private readonly HLButton write = new HLButton("Parametreleri yaz");
-        private readonly HLButton refresh = new HLButton("Uçaktan yenile");
+        private readonly HLButton write = new HLButton("Write parameters");
+        private readonly HLButton refresh = new HLButton("Refresh from aircraft");
         private bool loading;
 
         public HLPage()
@@ -549,10 +549,10 @@ namespace MissionPlanner.Hairline
                 }
             }
             changed += ExtraChanged();
-            string text = changed == 0 ? "Değişiklik yok" : changed + " parametre değişti, henüz yazılmadı";
+            string text = changed == 0 ? "No changes" : changed + " parameters changed, not written yet";
             if (missing > 0)
             {
-                text += "  ·  " + missing + " parametre uçakta yok";
+                text += "  ·  " + missing + " parameters not on the aircraft";
             }
             footer.Left = text;
             footer.LeftColor = changed == 0 ? HL.Muted : HL.Amber;
@@ -563,7 +563,7 @@ namespace MissionPlanner.Hairline
         {
             if (!MainV2.comPort.BaseStream.IsOpen)
             {
-                CustomMessageBox.Show("Uçağa bağlı değil", Strings.ERROR);
+                CustomMessageBox.Show(MissionPlanner.Hairline.HLLang.T("Not connected to the aircraft"), Strings.ERROR);
                 return;
             }
             var failed = new List<string>();
@@ -597,7 +597,7 @@ namespace MissionPlanner.Hairline
             root.Invalidate(true);
             if (failed.Count > 0)
             {
-                CustomMessageBox.Show("Yazılamadı: " + string.Join(", ", failed.ToArray()), Strings.ERROR);
+                CustomMessageBox.Show("Could not write: " + string.Join(", ", failed.ToArray()), Strings.ERROR);
             }
         }
 
@@ -605,7 +605,7 @@ namespace MissionPlanner.Hairline
         {
             if (!MainV2.comPort.BaseStream.IsOpen)
             {
-                CustomMessageBox.Show("Uçağa bağlı değil", Strings.ERROR);
+                CustomMessageBox.Show(MissionPlanner.Hairline.HLLang.T("Not connected to the aircraft"), Strings.ERROR);
                 return;
             }
             if (MainV2.comPort.MAV.cs.armed && DialogResult.OK !=
@@ -620,7 +620,7 @@ namespace MissionPlanner.Hairline
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Parametreler okunamadı: " + ex.Message, Strings.ERROR);
+                CustomMessageBox.Show("Could not read the parameters: " + ex.Message, Strings.ERROR);
             }
             Activate();
         }

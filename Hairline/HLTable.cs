@@ -403,7 +403,7 @@ namespace MissionPlanner.Hairline
         protected override void Draw(Graphics g)
         {
             float name = NameWidth, unitAt = name + 122, rangeAt = unitAt + 62, aboutAt = rangeAt + 122;
-            string[] heads = {"AD", "DEĞER", "BİRİM", "ARALIK", "AÇIKLAMA"};
+            string[] heads = {"NAME", "VALUE", "UNIT", "RANGE", "DESCRIPTION"};
             float[] at = {0, name + 8, unitAt, rangeAt, aboutAt};
             for (int i = 0; i < heads.Length; i++)
             {

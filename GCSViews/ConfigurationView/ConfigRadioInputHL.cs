@@ -117,8 +117,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             if (!running)
             {
                 if (CustomMessageBox.Show(
-                        "Vericinin açık, alıcının bağlı olduğundan emin olun.\nMotora güç gitmediğinden ve pervanelerin takılı olmadığından emin olun!",
-                        "Radyo kalibrasyonu", MessageBoxButtons.OKCancel) != (int) DialogResult.OK)
+                        "Make sure the transmitter is on and the receiver is connected.\nMake sure the motor has no power and the propellers are off!",
+                        "Radio calibration", MessageBoxButtons.OKCancel) != (int) DialogResult.OK)
                 {
                     return;
                 }
@@ -127,16 +127,16 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 MainV2.comPort.MAV.cs.raterc = 10;
                 Rate(10);
                 running = true;
-                start.Text = "Kalibrasyonu bitir";
+                start.Text = "Finish calibration";
                 start.Invalidate();
-                state.Text = "Bütün çubukları ve anahtarları uçlarına kadar oynatın. Turuncu çizgiler görülen en küçük ve en büyük değerdir.";
+                state.Text = "Move every stick and switch to its ends. The amber lines are the smallest and largest values seen.";
                 state.Color = HL.Amber;
                 Relayout();
                 return;
             }
 
             running = false;
-            CustomMessageBox.Show("Çubukları ortaya alın, gazı en alta çekin ve Tamam'a basın.", "Radyo kalibrasyonu");
+            CustomMessageBox.Show(MissionPlanner.Hairline.HLLang.T("Centre the sticks, pull the throttle all the way down and press OK."), "Radio calibration");
             int written = 0;
             var failed = new List<string>();
             for (int i = 0; i < CHANNELS; i++)
@@ -165,8 +165,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 }
             }
             Restore();
-            string result = written + " kanalın en küçük, en büyük ve orta değeri yazıldı." +
-                            (failed.Count > 0 ? " Yazılamadı: " + string.Join(", ", failed.ToArray()) + "." : "");
+            string result = written + " channels had their smallest, largest and centre values written." +
+                            (failed.Count > 0 ? " Could not write: " + string.Join(", ", failed.ToArray()) + "." : "");
             Activate();
             state.Text = result;
             state.Color = failed.Count > 0 ? HL.Amber : HL.Accent;
@@ -199,7 +199,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         protected override void Build(HLStack page)
         {
-            Heading("Radyo kalibrasyonu", "Kanalların uçları ve yönleri");
+            Heading("Radio calibration", "Ends and directions of the channels");
             timer.Stop();
             bars.Clear();
             running = false;
@@ -213,8 +213,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             var top = new HLColumns();
             top.EqualHeight = false;
             page.Controls.Add(top);
-            var channels = new HLPlate("Kanallar");
-            state = new HLText("Halka o anki girişi gösterir. Kalibrasyonu başlatınca görülen en küçük ve en büyük değerler işaretlenir.");
+            var channels = new HLPlate("Channels");
+            state = new HLText("The ring shows the input now. Once calibration is started the smallest and largest values seen are marked.");
             channels.Controls.Add(state);
             for (int n = 1; n <= CHANNELS; n++)
             {
@@ -222,13 +222,13 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 {
                     continue;
                 }
-                string name = n == roll ? "Roll" : (n == pitch ? "Pitch" : (n == throttle ? "Gaz" : (n == yaw ? "Yaw" : "Kanal " + n)));
+                string name = n == roll ? "Roll" : (n == pitch ? "Pitch" : (n == throttle ? "Throttle" : (n == yaw ? "Yaw" : "Channel " + n)));
                 var bar = new HLChannelBar(n, name);
                 bars.Add(bar);
                 channels.Controls.Add(bar);
             }
             var actions = new HLFlow();
-            start = new HLButton("Kalibrasyona başla");
+            start = new HLButton("Start calibration");
             start.Width = 190;
             start.Solid = true;
             start.Click += delegate { StartOrFinish(); };
@@ -238,7 +238,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             top.Add(channels, 1.6f);
 
             var side = new HLStack();
-            var sticks = new HLPlate("Çubuklar");
+            var sticks = new HLPlate("Sticks");
             var pair = new HLFlow();
             pair.Gap = 24;
             leftStick = new HLGimbal();
@@ -246,18 +246,18 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             pair.Controls.Add(leftStick);
             pair.Controls.Add(rightStick);
             sticks.Controls.Add(pair);
-            sticks.Controls.Add(new HLText("Sol çubuk gaz ve yaw, sağ çubuk roll ve pitch."));
+            sticks.Controls.Add(new HLText("Left stick is throttle and yaw, right stick is roll and pitch."));
             side.Controls.Add(sticks);
             if (MainV2.comPort.MAV.cs.firmware != Firmwares.ArduCopter2)
             {
-                var reverse = new HLPlate("Yön");
-                Flag(reverse, "Roll ters", "RC" + roll + "_REVERSED");
-                Flag(reverse, "Pitch ters", "RC" + pitch + "_REVERSED");
-                Flag(reverse, "Gaz ters", "RC" + throttle + "_REVERSED");
-                Flag(reverse, "Yaw ters", "RC" + yaw + "_REVERSED");
+                var reverse = new HLPlate("Direction");
+                Flag(reverse, "Roll reversed", "RC" + roll + "_REVERSED");
+                Flag(reverse, "Pitch reversed", "RC" + pitch + "_REVERSED");
+                Flag(reverse, "Throttle reversed", "RC" + throttle + "_REVERSED");
+                Flag(reverse, "Yaw reversed", "RC" + yaw + "_REVERSED");
                 side.Controls.Add(reverse);
             }
-            var bind = new HLPlate("Spektrum eşleştirme");
+            var bind = new HLPlate("Spektrum bind");
             var binds = new HLFlow();
             string[] kinds = {"DSM2", "DSMX", "DSM8"};
             for (int k = 0; k < kinds.Length; k++)

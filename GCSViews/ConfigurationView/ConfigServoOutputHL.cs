@@ -20,15 +20,15 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         protected override void Build(HLStack page)
         {
-            Heading("Servo çıkışı", "Her çıkışın işlevi, yönü ve uç noktaları");
+            Heading("Servo output", "Function, direction and end points of each output");
             timer.Stop();
             bars.Clear();
 
             int count = ParamValue("SERVO_32_ENABLE", 0) > 0 ? 32 : 16;
-            var plate = Plate(page, "Servo çıkışları",
-                "Konum çubuğu uçağın o çıkışı şu an nereye sürdüğünü gösterir.");
+            var plate = Plate(page, "Servo outputs",
+                "The position bar shows where the aircraft is driving that output now.");
             var grid = new HLGrid(new float[] {24, -1.2f, 52, -1.2f, 84, 84, 84},
-                new[] {"#", "KONUM", "TERS", "İŞLEV", "MIN", "TRIM", "MAX"});
+                new[] {"#", "POSITION", "REV", "FUNCTION", "MIN", "TRIM", "MAX"});
             grid.MinWidth = 760;
             Option[] functions = MetaOptions("SERVO1_FUNCTION");
             for (int n = 1; n <= count; n++)

@@ -198,14 +198,14 @@ namespace MissionPlanner.GCSViews
                             if (MainV2.comPort.MAV.param.ContainsKey("FBWX_RLL_RATE"))
                             {
                                 AddBackstageViewPage(typeof(ConfigFBWX), "FBWX");
-                                AddBackstageViewPage(typeof(ConfigFBWXEnvelope), "FBWX Zarf");
+                                AddBackstageViewPage(typeof(ConfigFBWXEnvelope), MissionPlanner.Hairline.HLLang.T("FBWX Envelope"));
                                 AddBackstageViewPage(typeof(ConfigFBWXThrustVector), "FBWX Nozzle");
                             }
 
                             if (MainV2.comPort.MAV.param.ContainsKey("PRF_ENABLE"))
                             {
-                                AddBackstageViewPage(typeof(ConfigPlaneProfiles), "Profiller");
-                                AddBackstageViewPage(typeof(ConfigPlaneProfileEdit), "Profil Düzenle");
+                                AddBackstageViewPage(typeof(ConfigPlaneProfiles), MissionPlanner.Hairline.HLLang.T("Profiles"));
+                                AddBackstageViewPage(typeof(ConfigPlaneProfileEdit), MissionPlanner.Hairline.HLLang.T("Edit profile"));
                             }
                         }
 
