@@ -128,6 +128,12 @@ namespace MissionPlanner.Hairline
             header.Invalidate();
         }
 
+        /// <summary>A page which writes no parameters has no use for the bar at the bottom</summary>
+        protected void Footer(bool shown)
+        {
+            footer.Visible = shown;
+        }
+
         /// <summary>Pages add their plates and rows to the stack here</summary>
         protected virtual void Build(HLStack page)
         {

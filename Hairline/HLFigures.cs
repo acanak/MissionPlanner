@@ -28,6 +28,9 @@ namespace MissionPlanner.Hairline
         public bool Answers = true;
         public int MaxHeight = 300;
 
+        /// <summary>Draw the whole frame of the figure: for the attitudes which reach past the usual part</summary>
+        public bool Wide;
+
         public HLJet(string pose)
         {
             this.pose = pose;
@@ -110,7 +113,7 @@ namespace MissionPlanner.Hairline
         protected override void Draw(Graphics g)
         {
             // the part of the figure's frame which holds the jet in every attitude
-            const float left = 70, top = 60, wide = 260, high = 240;
+            float left = Wide ? 30 : 70, top = Wide ? 0 : 60, wide = Wide ? 340 : 260, high = Wide ? 320 : 240;
             float scale = Math.Min(Width / wide, Height / high);
             float ox = (Width - wide * scale) / 2 - left * scale, oy = (Height - high * scale) / 2 - top * scale;
             using (var ground = new SolidBrush(HL.Ground))

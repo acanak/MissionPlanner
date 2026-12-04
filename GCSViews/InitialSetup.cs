@@ -199,7 +199,7 @@ namespace MissionPlanner.GCSViews
 
             if (MainV2.DisplayConfiguration.displayAccelCalibration)
             {
-                AddBackstageViewPage(typeof(ConfigAccelerometerCalibration), rm.GetString("backstageViewPageaccel.Text"), isConnected && gotAllParams, mand);
+                AddBackstageViewPage(typeof(ConfigAccelCalibrationHL), rm.GetString("backstageViewPageaccel.Text"), isConnected && gotAllParams, mand);
             }
 
 
