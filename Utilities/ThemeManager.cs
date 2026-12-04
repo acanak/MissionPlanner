@@ -414,6 +414,10 @@ namespace MissionPlanner.Utilities
         {
             foreach (Control ctl in control.Controls)
             {
+                // hairline controls draw themselves in their own colours
+                if (ctl.GetType().IsDefined(typeof(PreventThemingAttribute), true))
+                    continue;
+
                 var font = "font-family:" + ctl.Font.FontFamily + ";";
                 var fontsize = "font-size:" + ctl.Font.SizeInPoints + "pt;";
                 var fontcol = "color:" + System.Drawing.ColorTranslator.ToHtml(ctl.ForeColor) + ";";
@@ -576,6 +580,10 @@ mc:Ignorable=""d""
         {
             foreach (Control ctl in control.Controls)
             {
+                // hairline controls draw themselves in their own colours
+                if (ctl.GetType().IsDefined(typeof(PreventThemingAttribute), true))
+                    continue;
+
                 if (ctl is QuickView || ctl is ServoOptions || ctl is ModifyandSet
                     || ctl is Coords /*|| ctl is AGaugeApp.AGauge*/|| ctl is MissionPlanner.Controls.HUD
                     || ctl is ImageLabel || ctl is RelayOptions || ctl is CheckListControl
@@ -816,6 +824,10 @@ mc:Ignorable=""d""
 
             foreach (Control ctl in temp.Controls)
             {
+                // hairline controls draw themselves in their own colours
+                if (ctl.GetType().IsDefined(typeof(PreventThemingAttribute), true))
+                    continue;
+
                 if (ctl.GetType() == typeof(Panel))
                 {
                     ctl.BackColor = BGColor;
@@ -1078,6 +1090,10 @@ mc:Ignorable=""d""
 
             foreach (Control ctl in temp.Controls)
             {
+                // hairline controls draw themselves in their own colours
+                if (ctl.GetType().IsDefined(typeof(PreventThemingAttribute), true))
+                    continue;
+
                 if (ctl.GetType() == typeof(Label))
                 {
                     if (!(ctl.Tag is string && (string)ctl.Tag == "custom"))
