@@ -190,31 +190,47 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             table.AutoSize = true;
             table.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             table.ColumnCount = columns;
-            table.Location = new Point(10, 20);
+            table.Margin = new Padding(0);
             for (int i = 0; i < columns; i++)
             {
                 table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             }
-            box.Controls.Add(table);
+
+            // notes and bit lists are stacked with the table, not placed in
+            // it: cells which span columns are not laid out the same way
+            // on every platform
+            var stack = new FlowLayoutPanel();
+            stack.FlowDirection = FlowDirection.TopDown;
+            stack.WrapContents = false;
+            stack.AutoSize = true;
+            stack.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            stack.Location = new Point(10, 20);
+            box.Controls.Add(stack);
             body.Controls.Add(box);
 
             if (!string.IsNullOrEmpty(note))
             {
-                Note(table, note);
+                stack.Controls.Add(NoteLabel(note));
             }
+            stack.Controls.Add(table);
             return table;
         }
 
-        /// <summary>A line of text across the card</summary>
-        protected Label Note(TableLayoutPanel card, string text)
+        private static Label NoteLabel(string text)
         {
             var label = new Label();
             label.Text = text;
             label.AutoSize = true;
             label.MaximumSize = new Size(420, 0);
             label.Margin = new Padding(3, 3, 3, 6);
-            card.Controls.Add(label);
-            card.SetColumnSpan(label, card.ColumnCount);
+            return label;
+        }
+
+        /// <summary>A line of text across the card, below its rows</summary>
+        protected Label Note(TableLayoutPanel card, string text)
+        {
+            var label = NoteLabel(text);
+            card.Parent.Controls.Add(label);
             return label;
         }
 
@@ -379,11 +395,13 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
             rows.Add(row);
 
+            // above the rows of the card
+            var stack = card.Parent;
             var name = Caption(param);
-            card.Controls.Add(name);
-            card.SetColumnSpan(name, card.ColumnCount);
-            card.Controls.Add(panel);
-            card.SetColumnSpan(panel, card.ColumnCount);
+            stack.Controls.Add(name);
+            stack.Controls.SetChildIndex(name, stack.Controls.IndexOf(card));
+            stack.Controls.Add(panel);
+            stack.Controls.SetChildIndex(panel, stack.Controls.IndexOf(card));
         }
 
         private void LoadRow(Row row)

@@ -16,17 +16,18 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             {
                 foreach (var mode in MissionPlanner.ArduPilot.Common.getModesList(MainV2.comPort.MAV.cs.firmware))
                 {
-                    options.Add(new Option(mode.Key, mode.Value + " (" + mode.Key + ")"));
                     if (mode.Key == FBWX_MODE)
                     {
-                        found = true;
+                        // the mode list of the planner does not know this firmware
+                        continue;
                     }
+                    options.Add(new Option(mode.Key, mode.Value + " (" + mode.Key + ")"));
                 }
             }
             catch (System.Exception)
             {
             }
-            if (!found)
+            if (!found && HasParam("FBWX_RLL_RATE"))
             {
                 options.Add(new Option(FBWX_MODE, "FBWX (" + FBWX_MODE + ")"));
             }

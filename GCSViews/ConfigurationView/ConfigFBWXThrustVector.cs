@@ -33,12 +33,10 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private void Line(TableLayoutPanel card, string label, string value)
         {
-            var name = Caption(label);
-            card.Controls.Add(name);
-            card.SetColumnSpan(name, 2);
-            var text = Caption(value);
-            card.Controls.Add(text);
-            card.SetColumnSpan(text, 2);
+            card.Controls.Add(Caption(label));
+            card.Controls.Add(Caption(""));
+            card.Controls.Add(Caption(value));
+            card.Controls.Add(Caption(""));
         }
 
         protected override void Build()

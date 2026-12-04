@@ -77,9 +77,6 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             var rc = Card("RC anahtarı",
                 "Üç konumlu anahtar: düşük = Normal, orta = Profil 1, yüksek = Profil 2. " +
                 "Düşük konum her zaman geri dönüş yoludur.");
-            var assigned = Caption("Şu an atanmış: " + SwitchChannels());
-            rc.Controls.Add(assigned);
-            rc.SetColumnSpan(assigned, rc.ColumnCount);
             for (int n = 5; n <= 16; n++)
             {
                 string name = "RC" + n + "_OPTION";
@@ -88,6 +85,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                     Number(rc, "Kanal " + n + " işlevi (187 = profil anahtarı)", name, 0, 300, 1, "");
                 }
             }
+            Note(rc, "Şu an atanmış: " + SwitchChannels());
             Note(rc, "Yeni bir kanal atamak için o kanalın RCn_OPTION parametresini 187 yapın.");
 
             var byMode = Card("Uçuş moduna göre profil",

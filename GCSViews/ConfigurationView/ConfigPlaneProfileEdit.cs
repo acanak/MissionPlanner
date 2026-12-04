@@ -50,6 +50,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             };
             card.Controls.Add(Caption("Düzenlenen profil"));
             card.Controls.Add(pick);
+            card.Controls.Add(Caption(""));
+            card.Controls.Add(Caption(""));
             Note(card, "Normal profil temel parametrelerin kendisidir ve bu sayfada düzenlenmez. AUTOTUNE yalnızca Normal profilde çalışır.");
         }
 
