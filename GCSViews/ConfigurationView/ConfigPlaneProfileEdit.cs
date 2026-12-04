@@ -10,7 +10,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
     /// <summary>Flight profiles: the tuning, rates, limits and servo outputs of one profile</summary>
     public class ConfigPlaneProfileEdit : FbwxParamPage, IDeactivate
     {
-        private const int SERVO_SLOTS = 8;
+        // the most servo slots a profile can have
+        private const int MAX_SERVO_SLOTS = 16;
 
         // outputs that move a control surface, the only ones a profile may set up
         private static readonly int[] SurfaceFunctions = {2, 3, 4, 16, 17, 19, 21, 24, 25, 77, 78, 79, 80, 86, 87, 110};
@@ -39,6 +40,30 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         private string P(string name)
         {
             return "PRF" + profile + "_" + name;
+        }
+
+        /// <summary>The number of servo slots the firmware gives a profile</summary>
+        private int SlotCount()
+        {
+            int count = 0;
+            for (int slot = 1; slot <= MAX_SERVO_SLOTS; slot++)
+            {
+                if (HasParam(P("S" + slot + "_CH")))
+                {
+                    count = slot;
+                }
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// A value of a servo slot. Firmware with more than eight slots
+        /// has shorter names for two of them.
+        /// </summary>
+        private string Field(int slot, string name, string longName)
+        {
+            string prefix = "S" + slot + "_";
+            return HasParam(P(prefix + name)) || !HasParam(P(prefix + longName)) ? P(prefix + name) : P(prefix + longName);
         }
 
         private static string Base(string name)
@@ -228,13 +253,14 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         {
             LoadFunctionNames();
             bars.Clear();
+            int slots = SlotCount();
             var card = Card("Servo çıkışları (bit 0)",
-                "En çok 8 çıkış bu profilde farklı kurulabilir. Çıkış adının yanında temel ayardaki işlevi yazar. " +
+                "En çok " + slots + " çıkış bu profilde farklı kurulabilir. Çıkış adının yanında temel ayardaki işlevi yazar. " +
                 "Değerler uçakta yalnızca RAM'e uygulanır, SERVOn_ parametreleri kalıcı değişmez.", 8);
             Header(card, "Slot", "Çıkış", "Konum", "Ters", "İşlev", "Min", "Trim", "Max");
             Option[] outputs = OutputOptions();
             Option[] functions = FunctionOptions();
-            for (int slot = 1; slot <= SERVO_SLOTS; slot++)
+            for (int slot = 1; slot <= slots; slot++)
             {
                 string s = "S" + slot + "_";
                 card.Controls.Add(Caption(slot.ToString()));
@@ -253,9 +279,9 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 bars.Add(bar);
                 card.Controls.Add(bar);
 
-                card.Controls.Add(FlagCell(P(s + "REVERSED")));
+                card.Controls.Add(FlagCell(Field(slot, "REV", "REVERSED")));
 
-                ComboBox function = ChoiceCell(P(s + "FUNCTION"), functions);
+                ComboBox function = ChoiceCell(Field(slot, "FUNC", "FUNCTION"), functions);
                 function.Width = 170;
                 card.Controls.Add(function);
 
@@ -366,7 +392,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 }
             }
             var used = new List<int>();
-            for (int slot = 1; slot <= SERVO_SLOTS; slot++)
+            int slots = SlotCount();
+            for (int slot = 1; slot <= slots; slot++)
             {
                 string s = "S" + slot + "_";
                 int output = (int) Current(P(s + "CH"), 0);
@@ -385,7 +412,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                     problems.Add(name + ": SERVO" + output + " iki kez kullanılmış");
                 }
                 used.Add(output);
-                int function = (int) Current(P(s + "FUNCTION"), 0);
+                int function = (int) Current(Field(slot, "FUNC", "FUNCTION"), 0);
                 if (function != 0 && !OneOf(function, SurfaceFunctions))
                 {
                     problems.Add(name + ": işlev " + function + " kontrol yüzeyi değil");
