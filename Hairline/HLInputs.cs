@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using MissionPlanner.Utilities;
@@ -10,20 +11,175 @@ namespace MissionPlanner.Hairline
     {
     }
 
-    /// <summary>A list of choices. A plain flat list box: it is the control which behaves the same on every platform.</summary>
+    /// <summary>The list which drops down under a hairline list box: a small window drawn in the same look</summary>
     [PreventTheming]
-    public class HLCombo : ComboBox
+    internal class HLDropForm : Form
     {
+        [PreventTheming]
+        private class Rows : ListBox
+        {
+        }
+
+        private readonly Rows rows = new Rows();
+        private readonly Action<int> chosen;
+        private bool done;
+
+        private HLDropForm(string[] texts, int selected, Action<int> chosen)
+        {
+            this.chosen = chosen;
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            BackColor = HL.Dim;
+            Padding = new Padding(1);
+
+            rows.Dock = DockStyle.Fill;
+            rows.BorderStyle = BorderStyle.None;
+            rows.DrawMode = DrawMode.OwnerDrawFixed;
+            rows.ItemHeight = 26;
+            rows.IntegralHeight = false;
+            rows.BackColor = HL.Ground;
+            rows.ForeColor = HL.Text;
+            rows.Font = HL.Ui(9);
+            foreach (string text in texts)
+            {
+                rows.Items.Add(text);
+            }
+            if (selected >= 0 && selected < texts.Length)
+            {
+                rows.SelectedIndex = selected;
+            }
+            rows.DrawItem += delegate(object sender, DrawItemEventArgs e)
+            {
+                if (e.Index < 0)
+                {
+                    return;
+                }
+                bool on = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+                using (var back = new SolidBrush(on ? HL.Line : HL.Ground))
+                {
+                    e.Graphics.FillRectangle(back, e.Bounds);
+                }
+                HL.Smooth(e.Graphics);
+                HL.Text_(e.Graphics, (string) rows.Items[e.Index], HL.Ui(9), on ? HL.Bright : HL.Text,
+                    new RectangleF(e.Bounds.X + 10, e.Bounds.Y, e.Bounds.Width - 14, e.Bounds.Height), StringAlignment.Near,
+                    StringAlignment.Center);
+            };
+            rows.MouseUp += delegate(object sender, MouseEventArgs e)
+            {
+                int index = rows.IndexFromPoint(e.Location);
+                if (index >= 0)
+                {
+                    Pick(index);
+                }
+            };
+            rows.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter && rows.SelectedIndex >= 0)
+                {
+                    Pick(rows.SelectedIndex);
+                }
+                else if (e.KeyCode == Keys.Escape)
+                {
+                    Close();
+                }
+            };
+            Controls.Add(rows);
+            Deactivate += delegate
+            {
+                if (!done)
+                {
+                    done = true;
+                    Close();
+                }
+            };
+        }
+
+        private void Pick(int index)
+        {
+            if (done)
+            {
+                return;
+            }
+            done = true;
+            Close();
+            chosen(index);
+        }
+
+        /// <summary>Drops a list under a control, or over it when there is no room under</summary>
+        public static void Drop(Control anchor, string[] texts, int selected, int minWidth, Action<int> chosen)
+        {
+            if (texts.Length == 0)
+            {
+                return;
+            }
+            var form = new HLDropForm(texts, selected, chosen);
+            int width = Math.Max(anchor.Width, minWidth);
+            foreach (string text in texts)
+            {
+                width = Math.Max(width, (int) HL.Measure(text, HL.Ui(9), 900).Width + 30);
+            }
+            int height = Math.Min(texts.Length, 14) * 26 + 2;
+            Point at = anchor.PointToScreen(new Point(0, anchor.Height + 2));
+            try
+            {
+                Rectangle screen = Screen.FromControl(anchor).WorkingArea;
+                if (at.Y + height > screen.Bottom)
+                {
+                    at.Y = anchor.PointToScreen(Point.Empty).Y - height - 2;
+                }
+                if (at.X + width > screen.Right)
+                {
+                    at.X = screen.Right - width;
+                }
+            }
+            catch (Exception)
+            {
+            }
+            form.Bounds = new Rectangle(at.X, at.Y, width, height);
+            Form owner = anchor.FindForm();
+            if (owner != null)
+            {
+                form.Show(owner);
+            }
+            else
+            {
+                form.Show();
+            }
+            form.rows.Focus();
+        }
+    }
+
+    /// <summary>
+    /// A list of choices, drawn as a round box with a chevron. The list
+    /// drops down in the same look. The arrow keys step through the choices.
+    /// </summary>
+    public class HLCombo : HLControl
+    {
+        public readonly List<object> Items = new List<object>();
+        private int selected = -1;
         private bool changed;
+        public int Radius = 10;
+        public float FaceSize = 9;
+        public event EventHandler SelectedIndexChanged;
 
         public HLCombo()
         {
-            DropDownStyle = ComboBoxStyle.DropDownList;
-            FlatStyle = FlatStyle.Flat;
-            BackColor = HL.Ground;
-            ForeColor = HL.Text;
-            Font = HL.Ui(9);
-            Height = 24;
+            Height = 36;
+            TabStop = true;
+            Cursor = Cursors.Hand;
+        }
+
+        public int SelectedIndex
+        {
+            get { return selected; }
+            set { Select(value, false); }
+        }
+
+        public object SelectedItem
+        {
+            get { return selected >= 0 && selected < Items.Count ? Items[selected] : null; }
+            set { Select(Items.IndexOf(value), false); }
         }
 
         public bool Changed
@@ -31,8 +187,194 @@ namespace MissionPlanner.Hairline
             get { return changed; }
             set
             {
-                changed = value;
-                ForeColor = value ? HL.Amber : HL.Text;
+                if (changed != value)
+                {
+                    changed = value;
+                    Invalidate();
+                }
+            }
+        }
+
+        /// <summary>What the box shows; a list of another control gives its own text here</summary>
+        protected virtual string Shown
+        {
+            get { return SelectedItem == null ? "" : SelectedItem.ToString(); }
+        }
+
+        protected virtual string[] Choices()
+        {
+            var texts = new string[Items.Count];
+            for (int i = 0; i < texts.Length; i++)
+            {
+                texts[i] = Items[i] == null ? "" : Items[i].ToString();
+            }
+            return texts;
+        }
+
+        protected virtual int Current
+        {
+            get { return selected; }
+        }
+
+        protected virtual void Choose(int index)
+        {
+            Select(index, true);
+        }
+
+        private void Select(int index, bool notify)
+        {
+            if (index < -1 || index >= Items.Count || index == selected)
+            {
+                return;
+            }
+            selected = index;
+            Invalidate();
+            // a change made from code is reported too, as a list box does
+            if (SelectedIndexChanged != null)
+            {
+                SelectedIndexChanged(this, EventArgs.Empty);
+            }
+        }
+
+        private void Open()
+        {
+            if (!Enabled)
+            {
+                return;
+            }
+            Focus();
+            HLDropForm.Drop(this, Choices(), Current, 0, Choose);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            Open();
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter)
+            {
+                Open();
+            }
+            else if (e.KeyCode == Keys.Down && Current < Choices().Length - 1)
+            {
+                Choose(Current + 1);
+            }
+            else if (e.KeyCode == Keys.Up && Current > 0)
+            {
+                Choose(Current - 1);
+            }
+        }
+
+        protected override bool IsInputKey(Keys keyData)
+        {
+            return keyData == Keys.Up || keyData == Keys.Down || base.IsInputKey(keyData);
+        }
+
+        protected override void OnGotFocus(EventArgs e)
+        {
+            base.OnGotFocus(e);
+            Invalidate();
+        }
+
+        protected override void OnLostFocus(EventArgs e)
+        {
+            base.OnLostFocus(e);
+            Invalidate();
+        }
+
+        protected override void OnEnabledChanged(EventArgs e)
+        {
+            base.OnEnabledChanged(e);
+            Invalidate();
+        }
+
+        protected override void Draw(Graphics g)
+        {
+            Color edge = changed ? HL.Amber : (!Enabled ? HL.Line : (Focused ? HL.Mid : HL.Dim));
+            HL.RoundRect(g, edge, 1, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Radius);
+            Color ink = changed ? HL.Amber : (Enabled ? HL.Text : HL.Muted);
+            HL.Text_(g, Shown, HL.Ui(FaceSize), ink, new RectangleF(10, 0, Width - 32, Height), StringAlignment.Near,
+                StringAlignment.Center);
+            float x = Width - 16, y = Height / 2f;
+            using (var pen = new Pen(Enabled ? HL.Muted : HL.Dim, 1.2f))
+            {
+                g.DrawLines(pen, new[] {new PointF(x - 4, y - 2), new PointF(x, y + 2), new PointF(x + 4, y - 2)});
+            }
+        }
+    }
+
+    /// <summary>
+    /// Stands in for a list box of the planner: drawn in the hairline look in
+    /// its place, while the list box itself stays the one the code reads and
+    /// sets. Opening it lets the list box fill itself first, as a click would.
+    /// </summary>
+    public class HLComboMirror : HLCombo
+    {
+        private readonly ComboBox target;
+
+        public HLComboMirror(ComboBox target)
+        {
+            this.target = target;
+            Radius = 6;
+            FaceSize = 8.5f;
+            Bounds = target.Bounds;
+            Anchor = target.Anchor;
+            Enabled = target.Enabled;
+            target.Visible = false;
+            target.SelectedIndexChanged += delegate { Invalidate(); };
+            target.TextChanged += delegate { Invalidate(); };
+            target.EnabledChanged += delegate { Enabled = target.Enabled; };
+            target.Parent.Controls.Add(this);
+            BringToFront();
+        }
+
+        protected override string Shown
+        {
+            get { return target.SelectedItem != null ? target.GetItemText(target.SelectedItem) : target.Text; }
+        }
+
+        protected override string[] Choices()
+        {
+            // the list box fills itself when it is clicked or dropped down: let it
+            foreach (string handler in new[] {"OnClick", "OnDropDown"})
+            {
+                try
+                {
+                    var method = typeof(ComboBox).GetMethod(handler,
+                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                        null, new[] {typeof(EventArgs)}, null);
+                    if (method != null)
+                    {
+                        method.Invoke(target, new object[] {EventArgs.Empty});
+                    }
+                }
+                catch (Exception)
+                {
+                }
+            }
+            var texts = new string[target.Items.Count];
+            for (int i = 0; i < texts.Length; i++)
+            {
+                texts[i] = target.GetItemText(target.Items[i]);
+            }
+            return texts;
+        }
+
+        protected override int Current
+        {
+            get { return target.SelectedIndex; }
+        }
+
+        protected override void Choose(int index)
+        {
+            if (index >= 0 && index < target.Items.Count)
+            {
+                target.SelectedIndex = index;
+                Invalidate();
             }
         }
     }

@@ -19,6 +19,7 @@ namespace MissionPlanner.Hairline
         public static ToolStripItem Connect;
 
         private static bool lined;
+        private static readonly System.Collections.Generic.List<ComboBox> mirrored = new System.Collections.Generic.List<ComboBox>();
 
         private static bool Connected()
         {
@@ -153,14 +154,14 @@ namespace MissionPlanner.Hairline
                     connection.BackgroundImage = null;
                     connection.BackColor = HL.Ground;
                     connection.ForeColor = HL.Text;
+                    var lists = new System.Collections.Generic.List<ComboBox>();
                     foreach (Control inner in connection.Controls)
                     {
                         var list = inner as ComboBox;
-                        if (list != null)
+                        if (list != null && !mirrored.Contains(list))
                         {
-                            list.FlatStyle = FlatStyle.Flat;
-                            list.BackColor = HL.Ground;
-                            list.ForeColor = HL.Text;
+                            mirrored.Add(list);
+                            lists.Add(list);
                         }
                         var link = inner as LinkLabel;
                         if (link != null)
@@ -170,6 +171,11 @@ namespace MissionPlanner.Hairline
                             link.VisitedLinkColor = HL.Muted;
                             link.BackColor = HL.Ground;
                         }
+                    }
+                    foreach (ComboBox list in lists)
+                    {
+                        // drawn in the hairline look; the list box itself stays what the planner reads and sets
+                        new HLComboMirror(list);
                     }
                     if (!lined)
                     {
