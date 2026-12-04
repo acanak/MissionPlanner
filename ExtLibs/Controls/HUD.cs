@@ -2010,6 +2010,14 @@ namespace MissionPlanner.Controls
         private readonly Pen _greenPen = new Pen(Color.Green, 2);
         private readonly Pen _redPen = new Pen(Color.Red, 2);
 
+        /// <summary>The radius of round corners, in pixels; 0 leaves the corners square</summary>
+        [System.ComponentModel.Browsable(false)]
+        public int RoundCorners { get; set; }
+
+        /// <summary>The colour of what lies around the HUD, with which its corners are covered</summary>
+        [System.ComponentModel.Browsable(false)]
+        public Color RoundCornerColor { get; set; } = Color.FromArgb(11, 12, 14);
+
         internal void doPaint()
         {
             //Console.WriteLine("hud paint "+DateTime.Now.Millisecond);
@@ -3364,6 +3372,33 @@ namespace MissionPlanner.Controls
                     }
                 }
                 OnCustomPaint?.Invoke(this);
+
+                // the corners are covered with the colour of what the HUD lies on, so it shows with round corners
+                if (RoundCorners > 0 && this.Width > RoundCorners * 4 && this.Height > RoundCorners * 4)
+                {
+                    graphicsObject.ResetTransform();
+                    using (var mask = new SolidBrush(RoundCornerColor))
+                    {
+                        float r = RoundCorners;
+                        for (int corner = 0; corner < 4; corner++)
+                        {
+                            bool left = corner == 0 || corner == 3, top = corner < 2;
+                            float cx = left ? r : this.Width - r, cy = top ? r : this.Height - r;
+                            float px = left ? 0 : this.Width, py = top ? 0 : this.Height;
+                            double start = (180 + corner * 90) * Math.PI / 180.0;
+                            for (int k = 0; k < 6; k++)
+                            {
+                                double a0 = start + k * Math.PI / 12, a1 = a0 + Math.PI / 12;
+                                FillPolygon(mask, new PointF[]
+                                {
+                                    new PointF(px, py),
+                                    new PointF(cx + r * (float) Math.Cos(a0), cy + r * (float) Math.Sin(a0)),
+                                    new PointF(cx + r * (float) Math.Cos(a1), cy + r * (float) Math.Sin(a1))
+                                });
+                            }
+                        }
+                    }
+                }
 
                 if (DesignMode)
                 {

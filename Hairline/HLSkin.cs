@@ -271,12 +271,23 @@ namespace MissionPlanner.Hairline
             {
                 if (HLTabStrip.Attach(tabs))
                 {
+                    // the tab control draws nothing of its own any more: no edge round its pages
+                    Own_(tabs);
+                    tabs.Paint += delegate(object sender, PaintEventArgs e) { e.Graphics.Clear(HL.Ground); };
                     return;
                 }
             }
             catch (Exception)
             {
             }
+            Own_(tabs);
+            tabs.Paint += PaintTabs;
+            tabs.SelectedIndexChanged += delegate { tabs.Invalidate(); };
+        }
+
+        /// <summary>Has a control leave its drawing to those who listen for it</summary>
+        private static void Own_(Control tabs)
+        {
             try
             {
                 var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -295,8 +306,6 @@ namespace MissionPlanner.Hairline
             catch (Exception)
             {
             }
-            tabs.Paint += PaintTabs;
-            tabs.SelectedIndexChanged += delegate { tabs.Invalidate(); };
         }
 
         private static void PaintTabs(object sender, PaintEventArgs e)

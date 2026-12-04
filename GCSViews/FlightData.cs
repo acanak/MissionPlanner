@@ -56,43 +56,9 @@ namespace MissionPlanner.GCSViews
                 log.Error(ex);
             }
 
-            if (!hudRound)
-            {
-                hudRound = true;
-                hud1.Resize += delegate { RoundHud(); };
-                hud1.ParentChanged += delegate { RoundHud(); };
-            }
-            RoundHud();
-        }
-
-        private bool hudRound;
-
-        /// <summary>The HUD is drawn as it was; only its corners are cut round</summary>
-        private void RoundHud()
-        {
-            try
-            {
-                int w = hud1.Width, h = hud1.Height;
-                if (w < 60 || h < 60)
-                {
-                    hud1.Region = null;
-                    return;
-                }
-                int d = 28;
-                using (var path = new GraphicsPath())
-                {
-                    path.AddArc(0, 0, d, d, 180, 90);
-                    path.AddArc(w - d, 0, d, d, 270, 90);
-                    path.AddArc(w - d, h - d, d, d, 0, 90);
-                    path.AddArc(0, h - d, d, d, 90, 90);
-                    path.CloseFigure();
-                    hud1.Region = new Region(path);
-                }
-            }
-            catch (Exception ex)
-            {
-                log.Error(ex);
-            }
+            // the HUD is drawn as it was; it only covers its own corners so that they show round
+            hud1.RoundCorners = 14;
+            hud1.RoundCornerColor = MissionPlanner.Hairline.HL.Ground;
         }
 
         public static FlightData instance;
