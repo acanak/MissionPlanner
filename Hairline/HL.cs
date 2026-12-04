@@ -395,11 +395,12 @@ namespace MissionPlanner.Hairline
     {
         public int Gap = 8;
         public int EqualCells = 0;
+        public int MinCell = 110;
 
         public override int Measure(int width)
         {
             int x = 0, y = 0, line = 0;
-            int cell = EqualCells > 0 ? Math.Max(110, (width - Gap * (EqualCells - 1)) / EqualCells) : 0;
+            int cell = EqualCells > 0 ? Math.Max(MinCell, (width - Gap * (EqualCells - 1)) / EqualCells) : 0;
             foreach (Control child in Controls)
             {
                 var item = child as HLControl;

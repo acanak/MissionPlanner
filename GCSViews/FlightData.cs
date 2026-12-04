@@ -76,6 +76,7 @@ namespace MissionPlanner.GCSViews
 
             actionsHost = new MissionPlanner.Hairline.HLHostPage();
             actionsHost.Bare = true;
+            actionsHost.Least = 180;
             actionsHost.Content = BuildActions;
             actionsHost.Dock = DockStyle.Fill;
             tabActions.AutoScroll = false;
@@ -117,11 +118,19 @@ namespace MissionPlanner.GCSViews
         {
             var row = new MissionPlanner.Hairline.HLFlow();
             row.EqualCells = cells;
+            row.MinCell = 70;
             foreach (Control control in controls)
             {
                 row.Controls.Add(Sized(control));
             }
             return row;
+        }
+
+        private static MissionPlanner.Hairline.HLPair Pair(Control wide, Control right)
+        {
+            var pair = new MissionPlanner.Hairline.HLPair(wide, right);
+            pair.RightWidth = 96;
+            return pair;
         }
 
         private void BuildActions(MissionPlanner.Hairline.HLStack page)
@@ -130,17 +139,20 @@ namespace MissionPlanner.GCSViews
 
             var mode = new MissionPlanner.Hairline.HLPlate("Uçuş modu");
             page.Controls.Add(mode);
-            mode.Controls.Add(new MissionPlanner.Hairline.HLPair(Listed(CMB_modes), Sized(BUT_setmode)));
+            mode.Gap = 8;
+            mode.Controls.Add(Pair(Listed(CMB_modes), Sized(BUT_setmode)));
             mode.Controls.Add(Row(3, BUT_quickauto, BUT_quickmanual, BUT_quickrtl));
 
             var command = new MissionPlanner.Hairline.HLPlate("Komut");
             page.Controls.Add(command);
-            command.Controls.Add(new MissionPlanner.Hairline.HLPair(Listed(CMB_action), Sized(BUTactiondo)));
-            command.Controls.Add(new MissionPlanner.Hairline.HLPair(Listed(CMB_setwp), Sized(BUT_setwp)));
-            command.Controls.Add(new MissionPlanner.Hairline.HLPair(Listed(CMB_mountmode), Sized(BUT_mountmode)));
+            command.Gap = 8;
+            command.Controls.Add(Pair(Listed(CMB_action), Sized(BUTactiondo)));
+            command.Controls.Add(Pair(Listed(CMB_setwp), Sized(BUT_setwp)));
+            command.Controls.Add(Pair(Listed(CMB_mountmode), Sized(BUT_mountmode)));
 
             var values = new MissionPlanner.Hairline.HLPlate("Değerler");
             page.Controls.Add(values);
+            values.Gap = 8;
             var valueRow = new MissionPlanner.Hairline.HLFlow();
             foreach (Control setter in new Control[] {modifyandSetSpeed, modifyandSetAlt, modifyandSetLoiterRad})
             {
@@ -154,10 +166,12 @@ namespace MissionPlanner.GCSViews
 
             var mission = new MissionPlanner.Hairline.HLPlate("Görev");
             page.Controls.Add(mission);
+            mission.Gap = 8;
             mission.Controls.Add(Row(2, BUTrestartmission, BUT_resumemis, BUT_abortland, BUT_clear_track, BUT_Homealt));
 
             var vehicle = new MissionPlanner.Hairline.HLPlate("Araç");
             page.Controls.Add(vehicle);
+            vehicle.Gap = 8;
             vehicle.Controls.Add(Row(2, BUT_ARM, BUT_joystick, BUT_RAWSensor, BUT_SendMSG));
         }
 

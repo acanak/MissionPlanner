@@ -205,10 +205,16 @@ namespace MissionPlanner.Hairline
             ValuesChanged();
         }
 
+        /// <summary>The page is not laid out narrower than this; what does not fit is cut off</summary>
+        protected virtual int LeastWidth
+        {
+            get { return 320; }
+        }
+
         /// <summary>Lays the page out again, after a part of it has changed its size</summary>
         protected void Relayout()
         {
-            int width = Math.Max(320, Math.Min(1400, scroll.ClientSize.Width - HLScrollPanel.Edge - 32));
+            int width = Math.Max(LeastWidth, Math.Min(1400, scroll.ClientSize.Width - HLScrollPanel.Edge - 32));
             int height = root.Measure(width);
             scroll.Extent(height + 48);
             root.SetBounds(16, 16 - scroll.Offset, width, height + 16);
@@ -632,6 +638,14 @@ namespace MissionPlanner.Hairline
 
         /// <summary>True for a page without the bar which holds its title</summary>
         public bool Bare;
+
+        /// <summary>The least width the page is laid out for; small for a page set into a narrow panel</summary>
+        public int Least = 320;
+
+        protected override int LeastWidth
+        {
+            get { return Least; }
+        }
 
         protected override void Build(HLStack page)
         {

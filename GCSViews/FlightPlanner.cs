@@ -103,6 +103,7 @@ namespace MissionPlanner.GCSViews
         {
             var row = new MissionPlanner.Hairline.HLFlow();
             row.EqualCells = cells;
+            row.MinCell = 70;
             foreach (Control control in controls)
             {
                 row.Controls.Add(PlanSized(control, 32));
@@ -152,6 +153,7 @@ namespace MissionPlanner.GCSViews
             // ---- the panel beside the map
             planSide = new MissionPlanner.Hairline.HLHostPage();
             planSide.Bare = true;
+            planSide.Least = 180;
             planSide.Content = BuildPlanSide;
             planSide.Dock = DockStyle.Fill;
             panelAction.Controls.Add(planSide);
@@ -184,6 +186,7 @@ namespace MissionPlanner.GCSViews
 
             var mission = new MissionPlanner.Hairline.HLPlate("Görev");
             page.Controls.Add(mission);
+            mission.Gap = 8;
             mission.Controls.Add(PlanRow(2, BUT_read, BUT_write));
             mission.Controls.Add(PlanRow(1, but_writewpfast));
             mission.Controls.Add(PlanRow(2, BUT_loadwpfile, BUT_saveWPFile));
@@ -191,6 +194,7 @@ namespace MissionPlanner.GCSViews
 
             var map = new MissionPlanner.Hairline.HLPlate("Harita");
             page.Controls.Add(map);
+            map.Gap = 8;
             var kind = new MissionPlanner.Hairline.HLComboMirror(comboBoxMapType);
             kind.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             kind.Height = 32;
@@ -206,6 +210,7 @@ namespace MissionPlanner.GCSViews
 
             var home = new MissionPlanner.Hairline.HLPlate("Ev konumu");
             page.Controls.Add(home);
+            home.Gap = 8;
             var names = new[] {"Enlem", "Boylam", "Yükseklik"};
             var boxes = new Control[] {TXT_homelat, TXT_homelng, TXT_homealt};
             for (int i = 0; i < boxes.Length; i++)
@@ -219,6 +224,7 @@ namespace MissionPlanner.GCSViews
 
             var pointer = new MissionPlanner.Hairline.HLPlate("İmleç");
             page.Controls.Add(pointer);
+            pointer.Gap = 8;
             coords1.Dock = DockStyle.None;
             coords1.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             pointer.Controls.Add(coords1);
