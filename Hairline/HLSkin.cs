@@ -49,8 +49,19 @@ namespace MissionPlanner.Hairline
 
         public static void Apply(Control root)
         {
+            if (root == null || root.IsDisposed)
+            {
+                return;
+            }
+            // a heading of an earlier page which draws itself: it takes the ground and the quiet ink
+            if (root.GetType().Name == "MyLabel")
+            {
+                root.BackColor = HL.Ground;
+                root.ForeColor = HL.Muted;
+                return;
+            }
             // what is drawn in the hairline look already, or has colours of its own, is left alone with all that is in it
-            if (root == null || root.IsDisposed || Left(root))
+            if (Left(root))
             {
                 return;
             }
@@ -136,6 +147,18 @@ namespace MissionPlanner.Hairline
             {
                 control.BackColor = HL.Ground;
                 control.ForeColor = HL.Muted;
+                // a bold face made up from another font smears: the face of the look has a real one
+                try
+                {
+                    if (control.Font.Bold)
+                    {
+                        control.Font = HL.UiBold(Math.Max(7f, Math.Min(12f, control.Font.SizeInPoints)));
+                        control.ForeColor = HL.Text;
+                    }
+                }
+                catch (Exception)
+                {
+                }
                 return;
             }
             var text = control as TextBox;

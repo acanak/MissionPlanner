@@ -120,6 +120,8 @@ namespace MissionPlanner.Controls
                 gr.Clear(back);
 
                 gr.SmoothingMode = SmoothingMode.AntiAlias;
+                // letters set on the pixel grid: sharp on Windows
+                gr.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
                 RectangleF outside = new RectangleF(0, 0, this.Width, this.Height);
                 RectangleF edge = new RectangleF(0.5f, 0.5f, this.Width - 1.5f, this.Height - 1.5f);

@@ -78,7 +78,7 @@ namespace MissionPlanner.Controls.BackstageView
         {
             Graphics g = pevent.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             using (var ground = new SolidBrush(HairlineInk.Ground))
             {
                 g.FillRectangle(ground, ClientRectangle);

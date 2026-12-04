@@ -107,7 +107,7 @@ namespace MissionPlanner.Hairline
                 base.OnRenderItemText(e);
                 return;
             }
-            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             bool connect = item == Connect;
             Color ink = connect ? HL.Text : (item == Selected ? HL.Text : (item.Selected ? HL.Bright : HL.Muted));
             var box = connect
