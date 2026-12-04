@@ -194,6 +194,12 @@ namespace MissionPlanner.Hairline
             }
         }
 
+        /// <summary>Capitals as the language of the screens writes them: i becomes İ and ı becomes I</summary>
+        public static string Upper(string text)
+        {
+            return (text ?? "").Replace('i', '\u0130').Replace('\u0131', 'I').ToUpperInvariant();
+        }
+
         public static string Number(double value, int decimals)
         {
             return value.ToString("F" + Math.Max(0, decimals), CultureInfo.InvariantCulture);
@@ -296,7 +302,11 @@ namespace MissionPlanner.Hairline
 
         protected override int TopInset
         {
-            get { return string.IsNullOrEmpty(Title) ? Pad : Pad + 26; }
+            get
+            {
+                bool tags = !string.IsNullOrEmpty(TagLeft) || !string.IsNullOrEmpty(TagRight);
+                return string.IsNullOrEmpty(Title) ? (tags ? Pad + 12 : Pad) : Pad + 26;
+            }
         }
 
         protected override void Draw(Graphics g)
@@ -304,7 +314,7 @@ namespace MissionPlanner.Hairline
             HL.RoundRect(g, Border, 1, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 14);
             if (!string.IsNullOrEmpty(Title))
             {
-                HL.Text_(g, Title.ToUpperInvariant(), HL.Mono(7.5f), HL.Muted, new RectangleF(Pad, Pad - 2, Width - Pad * 2, 18),
+                HL.Text_(g, HL.Upper(Title), HL.Mono(7.5f), HL.Muted, new RectangleF(Pad, Pad - 2, Width - Pad * 2, 18),
                     StringAlignment.Near, StringAlignment.Near);
             }
             if (!string.IsNullOrEmpty(TagLeft))
