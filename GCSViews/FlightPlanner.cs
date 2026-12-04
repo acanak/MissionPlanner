@@ -57,8 +57,29 @@ using MethodInvoker = System.Windows.Forms.MethodInvoker;
 
 namespace MissionPlanner.GCSViews
 {
-    public partial class FlightPlanner : MyUserControl, IDeactivate, IActivate
+    public partial class FlightPlanner : MyUserControl, IDeactivate, IActivate, MissionPlanner.Hairline.IHLSkinned
     {
+        /// <summary>
+        /// The map is left as it is. The list of commands under it and the
+        /// panel beside it keep their controls, shown in the hairline look.
+        /// </summary>
+        public void HairlineSkin()
+        {
+            try
+            {
+                BackColor = MissionPlanner.Hairline.HL.Ground;
+                panelBASE.BackColor = MissionPlanner.Hairline.HL.Ground;
+                splitter1.BackColor = MissionPlanner.Hairline.HL.Line;
+                splitter2.BackColor = MissionPlanner.Hairline.HL.Line;
+                MissionPlanner.Hairline.HLSkin.Apply(panelWaypoints);
+                MissionPlanner.Hairline.HLSkin.Apply(panelAction);
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex);
+            }
+        }
+
         public FlightPlanner()
         {
             InitializeComponent();

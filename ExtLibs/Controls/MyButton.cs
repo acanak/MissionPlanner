@@ -77,69 +77,40 @@ namespace MissionPlanner.Controls
 
             try
             {
+                // Drawn in the hairline look: a thin round outline on the colour
+                // of what the button lies on. The colours of a theme are not used.
                 Graphics gr = pevent.Graphics;
 
-                gr.Clear(this.BackColor);
+                Color back = this.Parent != null && this.Parent.BackColor.A == 255
+                    ? this.Parent.BackColor
+                    : HairlineInk.Ground;
+                bool light = back.GetBrightness() > 0.6f;
+
+                gr.Clear(back);
 
                 gr.SmoothingMode = SmoothingMode.AntiAlias;
 
-                Rectangle outside = new Rectangle(0, 0, this.Width, this.Height);
+                RectangleF outside = new RectangleF(0, 0, this.Width, this.Height);
+                RectangleF edge = new RectangleF(0.5f, 0.5f, this.Width - 1.5f, this.Height - 1.5f);
+                float radius = Math.Max(2, Math.Min(8, this.Height / 2f - 1));
 
-                LinearGradientBrush linear = new LinearGradientBrush(outside, BGGradTop, BGGradBot, LinearGradientMode.Vertical);
-
-                Pen mypen = new Pen(Outline, 1);
-
-                GraphicsPath outline = new GraphicsPath();
-
-                float wid = this.Height / 3f;
-
-                wid = 1;
-
-                int width = this.Width - 1;
-                int height = this.Height - 1;
-
-                // tl
-                outline.AddArc(0, 0, wid, wid, 180, 90);
-                // top line
-                outline.AddLine(wid, 0, width - wid, 0);
-                // tr
-                outline.AddArc(width - wid, 0, wid, wid, 270, 90);
-                // br
-                outline.AddArc(width - wid, height - wid, wid, wid, 0, 90);
-                // bottom line
-                outline.AddLine(wid, height, width - wid, height);
-                // bl
-                outline.AddArc(0, height - wid, wid, wid, 90, 90);
-                // left line
-                outline.AddLine(0, height - wid, 0, wid - wid / 2);
-
-
-                gr.FillPath(linear, outline);
-
-                gr.DrawPath(mypen, outline);
-
-                SolidBrush mybrush = this.Enabled ? new SolidBrush(TextColor) : new SolidBrush(TextColorNotEnabled);
-
-                if (_mouseover)
-                {
-                    SolidBrush brush = new SolidBrush(ColorMouseOver);
-
-                    gr.FillPath(brush, outline);
-                }
-                if (_mousedown)
-                {
-                    SolidBrush brush = new SolidBrush(ColorMouseDown);
-
-                    gr.FillPath(brush, outline);
-                }
-
+                Color line;
                 if (!this.Enabled)
-                {
-                    SolidBrush brush = new SolidBrush(_ColorNotEnabled);
+                    line = HairlineInk.Line;
+                else if (_mousedown)
+                    line = HairlineInk.Accent;
+                else if (_mouseover || this.Focused)
+                    line = HairlineInk.Mid;
+                else
+                    line = light ? HairlineInk.Mid : HairlineInk.Dim;
 
-                    gr.FillPath(brush, outline);
-                }
+                HairlineInk.RoundRect(gr, line, 1, edge, radius);
 
+                Color ink;
+                if (light)
+                    ink = this.Enabled ? HairlineInk.Ground : HairlineInk.Mid;
+                else
+                    ink = this.Enabled ? (_mousedown ? HairlineInk.Accent : HairlineInk.Text) : HairlineInk.Dim;
 
                 StringFormat stringFormat = new StringFormat();
                 stringFormat.Alignment = StringAlignment.Center;
@@ -150,7 +121,8 @@ namespace MissionPlanner.Controls
                 if (amppos != -1)
                     display = display.Remove(amppos, 1);
 
-                gr.DrawString(display, this.Font, mybrush, outside, stringFormat);
+                using (SolidBrush mybrush = new SolidBrush(ink))
+                    gr.DrawString(display, this.Font, mybrush, outside, stringFormat);
             }
             catch { }
 

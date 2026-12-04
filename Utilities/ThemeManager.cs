@@ -323,6 +323,11 @@ namespace MissionPlanner.Utilities
                 return;
 
             ApplyTheme(control, 0);
+
+            // a screen which keeps its earlier controls puts its own look on them last
+            var skinned = control as MissionPlanner.Hairline.IHLSkinned;
+            if (skinned != null)
+                skinned.HairlineSkin();
         }
 
 
