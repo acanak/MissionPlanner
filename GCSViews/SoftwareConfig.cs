@@ -240,7 +240,11 @@ namespace MissionPlanner.GCSViews
                 if (MainV2.DisplayConfiguration.displayFullParamList)
                 {
                     if(!MainV2.comPort.BaseStream.IsOpen || gotAllParams)
-                        AddBackstageViewPage(typeof(ConfigRawParams), Strings.FullParameterList, null, false);
+                    {
+                        AddBackstageViewPage(typeof(ConfigParamListHL), Strings.FullParameterList, null, false);
+                        // the earlier list stays for what the new one does not do yet: favourites, compare, reset to default
+                        AddBackstageViewPage(typeof(ConfigRawParams), Strings.FullParameterList + " (classic)", null, false);
+                    }
                 }
                 if (MainV2.comPort.BaseStream.IsOpen)
                 {

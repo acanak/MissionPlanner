@@ -128,6 +128,29 @@ namespace MissionPlanner.Hairline
             header.Invalidate();
         }
 
+        /// <summary>The height of the part of the page which shows, for a page with a list which fills it</summary>
+        protected int ViewHeight
+        {
+            get { return scroll.ClientSize.Height; }
+        }
+
+        /// <summary>Changes a page keeps outside the rows of this class, counted with the rest</summary>
+        protected virtual int ExtraChanged()
+        {
+            return 0;
+        }
+
+        /// <summary>Writes those changes; the names which could not be written are added to the list</summary>
+        protected virtual void WriteExtra(List<string> failed)
+        {
+        }
+
+        /// <summary>Shows the count of changes again, after a page has changed its own</summary>
+        protected void RefreshStatus()
+        {
+            ShowStatus();
+        }
+
         /// <summary>A page which writes no parameters has no use for the bar at the bottom</summary>
         protected void Footer(bool shown)
         {
@@ -512,6 +535,7 @@ namespace MissionPlanner.Hairline
                     changed++;
                 }
             }
+            changed += ExtraChanged();
             string text = changed == 0 ? "Değişiklik yok" : changed + " parametre değişti, henüz yazılmadı";
             if (missing > 0)
             {
@@ -555,6 +579,7 @@ namespace MissionPlanner.Hairline
                     failed.Add(entry.Param);
                 }
             }
+            WriteExtra(failed);
             ShowStatus();
             root.Invalidate(true);
             if (failed.Count > 0)
