@@ -489,8 +489,14 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 CustomMessageBox.Show("Uçağa bağlı değil", Strings.ERROR);
                 return;
             }
+            if (MainV2.comPort.MAV.cs.armed && DialogResult.OK !=
+                Common.MessageShowAgain("Refresh Params", Strings.WarningUpdateParamList, true))
+            {
+                return;
+            }
             try
             {
+                // reads the list with MAVFTP when the aircraft has it, as the parameter list page does
                 MainV2.comPort.getParamList();
             }
             catch (Exception ex)

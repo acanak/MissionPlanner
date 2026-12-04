@@ -14,7 +14,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             bool found = false;
             try
             {
-                foreach (var mode in Common.getModesList(MainV2.comPort.MAV.cs))
+                foreach (var mode in MissionPlanner.ArduPilot.Common.getModesList(MainV2.comPort.MAV.cs.firmware))
                 {
                     options.Add(new Option(mode.Key, mode.Value + " (" + mode.Key + ")"));
                     if (mode.Key == FBWX_MODE)

@@ -1,16 +1,16 @@
-﻿using System;
+﻿using MissionPlanner.ArduPilot;
+using MissionPlanner.Controls;
+using MissionPlanner.Utilities;
+using System;
 using System.Collections;
 using System.ComponentModel;
 using System.Drawing;
-using System.Globalization;
 using System.Text;
 using System.Windows.Forms;
-using MissionPlanner.Controls;
-using MissionPlanner.Utilities;
 
 namespace MissionPlanner.GCSViews.ConfigurationView
 {
-    public partial class ConfigArduplane : UserControl, IActivate
+    public partial class ConfigArduplane : MyUserControl, IActivate
     {
         // from http://stackoverflow.com/questions/2512781/winforms-big-paragraph-tooltip/2512895#2512895
         private const int maximumSingleLineTooltipLength = 50;
@@ -30,7 +30,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 Enabled = false;
                 return;
             }
-            if (MainV2.comPort.MAV.cs.firmware == MainV2.Firmwares.ArduPlane)
+            if (MainV2.comPort.MAV.cs.firmware == Firmwares.ArduPlane)
             {
                 Enabled = true;
             }
@@ -47,16 +47,16 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             THR_MIN.setup(0, 0, 1, 0, "THR_MIN", MainV2.comPort.MAV.param);
             TRIM_THROTTLE.setup(0, 0, 1, 0, "TRIM_THROTTLE", MainV2.comPort.MAV.param);
 
-            ARSPD_RATIO.setup(0, 0, 1, 0, "ARSPD_RATIO", MainV2.comPort.MAV.param);
-            ARSPD_FBW_MAX.setup(0, 0, 1, 0, "ARSPD_FBW_MAX", MainV2.comPort.MAV.param);
-            ARSPD_FBW_MIN.setup(0, 0, 1, 0, "ARSPD_FBW_MIN", MainV2.comPort.MAV.param);
-            TRIM_ARSPD_CM.setup(0, 0, 100, 0, "TRIM_ARSPD_CM", MainV2.comPort.MAV.param);
+            ARSPD_RATIO.setup(0, 2.5f, 1, 0.005f, "ARSPD_RATIO", MainV2.comPort.MAV.param);
+            ARSPD_FBW_MAX.setup(0, 0, 1, 1, new string[] { "AIRSPEED_MAX", "ARSPD_FBW_MAX" }, MainV2.comPort.MAV.param);
+            ARSPD_FBW_MIN.setup(0, 0, 1, 1, new string[] { "AIRSPEED_MIN", "ARSPD_FBW_MIN" }, MainV2.comPort.MAV.param);
+            TRIM_ARSPD_CM.setup(0, 50, 1, 1, "AIRSPEED_CRUISE", MainV2.comPort.MAV.param);
 
-            LIM_PITCH_MIN.setup(0, 0, 100, 0, "LIM_PITCH_MIN", MainV2.comPort.MAV.param);
-            LIM_PITCH_MAX.setup(0, 0, 100, 0, "LIM_PITCH_MAX", MainV2.comPort.MAV.param);
-            LIM_ROLL_CD.setup(0, 0, 100, 0, "LIM_ROLL_CD", MainV2.comPort.MAV.param);
+            LIM_PITCH_MIN.setup(0, 0, 1, 1, "PTCH_LIM_MIN_DEG", MainV2.comPort.MAV.param);
+            LIM_PITCH_MAX.setup(0, 0, 1, 1, "PTCH_LIM_MAX_DEG", MainV2.comPort.MAV.param);
+            LIM_ROLL_CD.setup(0, 0, 1, 1, "ROLL_LIMIT_DEG", MainV2.comPort.MAV.param);
 
-            KFF_PTCH2THR.setup(0, 0, 1, 0, "KFF_PTCH2THR", MainV2.comPort.MAV.param);
+            KFF_PTCH2THR.setup(0, 0, 1, 0, new string[] { "KFF_THR2PTCH","KFF_PTCH2THR"}, MainV2.comPort.MAV.param);
             KFF_RDDRMIX.setup(0, 0, 1, 0, "KFF_RDDRMIX", MainV2.comPort.MAV.param);
 
             ENRGY2THR_IMAX.setup(0, 0, 100, 0, "ENRGY2THR_IMAX", MainV2.comPort.MAV.param);
@@ -79,15 +79,15 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             YAW2SRV_INT.setup(0, 0, 1, 0, "YAW2SRV_INT", MainV2.comPort.MAV.param);
             YAW2SRV_RLL.setup(0, 0, 1, 0, "YAW2SRV_RLL", MainV2.comPort.MAV.param);
 
-            PTCH2SRV_IMAX.setup(0, 0, 100, 0, "PTCH2SRV_IMAX", MainV2.comPort.MAV.param);
-            PTCH2SRV_D.setup(0, 0, 1, 0, "PTCH2SRV_D", MainV2.comPort.MAV.param);
-            PTCH2SRV_I.setup(0, 0, 1, 0, "PTCH2SRV_I", MainV2.comPort.MAV.param);
-            PTCH2SRV_P.setup(0, 0, 1, 0, "PTCH2SRV_P", MainV2.comPort.MAV.param);
+            PTCH2SRV_IMAX.setup(0, 0, 100, 0, new String[] {"PTCH2SRV_IMAX","PTCH_RATE_IMAX"}, MainV2.comPort.MAV.param);
+            PTCH2SRV_D.setup(0, 0, 1, 0, new String[] {"PTCH2SRV_D","PTCH_RATE_D"}, MainV2.comPort.MAV.param);
+            PTCH2SRV_I.setup(0, 0, 1, 0, new String[] {"PTCH2SRV_I","PTCH_RATE_I"}, MainV2.comPort.MAV.param);
+            PTCH2SRV_P.setup(0, 0, 1, 0, new String[] {"PTCH2SRV_P","PTCH_RATE_P"}, MainV2.comPort.MAV.param);
 
-            RLL2SRV_IMAX.setup(0, 0, 100, 0, "RLL2SRV_IMAX", MainV2.comPort.MAV.param);
-            RLL2SRV_D.setup(0, 0, 1, 0, "RLL2SRV_D", MainV2.comPort.MAV.param);
-            RLL2SRV_I.setup(0, 0, 1, 0, "RLL2SRV_I", MainV2.comPort.MAV.param);
-            RLL2SRV_P.setup(0, 0, 1, 0, "RLL2SRV_P", MainV2.comPort.MAV.param);
+            RLL2SRV_IMAX.setup(0, 0, 100, 0, new String[] {"RLL2SRV_IMAX","RLL_RATE_IMAX"}, MainV2.comPort.MAV.param);
+            RLL2SRV_D.setup(0, 0, 1, 0, new String[] {"RLL2SRV_D","RLL_RATE_D"}, MainV2.comPort.MAV.param);
+            RLL2SRV_I.setup(0, 0, 1, 0, new String[] {"RLL2SRV_I","RLL_RATE_I"}, MainV2.comPort.MAV.param);
+            RLL2SRV_P.setup(0, 0, 1, 0, new String[] {"RLL2SRV_P","RLL_RATE_P"}, MainV2.comPort.MAV.param);
 
             NAVL1_DAMPING.setup(0, 0, 1, 0, "NAVL1_DAMPING", MainV2.comPort.MAV.param);
             NAVL1_PERIOD.setup(0, 0, 1, 0, "NAVL1_PERIOD", MainV2.comPort.MAV.param);
@@ -100,7 +100,27 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
             changes.Clear();
 
-            processToScreen();
+            // add tooltips to all controls
+            foreach (Control control1 in Controls)
+            {
+                foreach (Control control2 in control1.Controls)
+                {
+                    if (control2 is MavlinkNumericUpDown)
+                    {
+                        var ParamName = ((MavlinkNumericUpDown)control2).ParamName;
+                        toolTip1.SetToolTip(control2,
+                            ParameterMetaDataRepository.GetParameterMetaData(ParamName,
+                                ParameterMetaDataConstants.Description, MainV2.comPort.MAV.cs.firmware.ToString()));
+                    }
+                    if (control2 is MavlinkComboBox)
+                    {
+                        var ParamName = ((MavlinkComboBox)control2).ParamName;
+                        toolTip1.SetToolTip(control2,
+                            ParameterMetaDataRepository.GetParameterMetaData(ParamName,
+                                ParameterMetaDataConstants.Description, MainV2.comPort.MAV.cs.firmware.ToString()));
+                    }
+                }
+            }
 
             startup = false;
         }
@@ -120,126 +140,28 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         {
             if (text.Length < maximumSingleLineTooltipLength)
                 return text;
-            var lineLength = (int) Math.Sqrt(text.Length)*2;
+            var lineLength = (int)Math.Sqrt(text.Length) * 2;
             var sb = new StringBuilder();
             var currentLinePosition = 0;
             for (var textIndex = 0; textIndex < text.Length; textIndex++)
             {
-                // If we have reached the target line length and the next      
-                // character is whitespace then begin a new line.   
+                // If we have reached the target line length and the next
+                // character is whitespace then begin a new line.
                 if (currentLinePosition >= lineLength &&
                     char.IsWhiteSpace(text[textIndex]))
                 {
                     sb.Append(Environment.NewLine);
                     currentLinePosition = 0;
                 }
-                // If we have just started a new line, skip all the whitespace.    
+                // If we have just started a new line, skip all the whitespace.
                 if (currentLinePosition == 0)
                     while (textIndex < text.Length && char.IsWhiteSpace(text[textIndex]))
                         textIndex++;
-                // Append the next character.     
+                // Append the next character.
                 if (textIndex < text.Length) sb.Append(text[textIndex]);
                 currentLinePosition++;
             }
             return sb.ToString();
-        }
-
-        private void disableNumericUpDownControls(Control inctl)
-        {
-            foreach (Control ctl in inctl.Controls)
-            {
-                if (ctl.Controls.Count > 0)
-                {
-                    disableNumericUpDownControls(ctl);
-                }
-                if (ctl.GetType() == typeof (NumericUpDown))
-                {
-                    ctl.Enabled = false;
-                }
-            }
-        }
-
-        internal void processToScreen()
-        {
-            toolTip1.RemoveAll();
-
-            disableNumericUpDownControls(this);
-
-            // process hashdefines and update display
-            foreach (string value in MainV2.comPort.MAV.param.Keys)
-            {
-                if (value == null || value == "")
-                    continue;
-
-                var name = value;
-                var text = Controls.Find(name, true);
-                foreach (var ctl in text)
-                {
-                    try
-                    {
-                        if (ctl.GetType() == typeof (NumericUpDown))
-                        {
-                            var numbervalue = (float) MainV2.comPort.MAV.param[value];
-
-                            MAVLinkInterface.modifyParamForDisplay(true, value, ref numbervalue);
-
-                            var thisctl = ((NumericUpDown) ctl);
-                            thisctl.Maximum = 9000;
-                            thisctl.Minimum = -9000;
-                            thisctl.Value = (decimal) numbervalue;
-                            thisctl.Increment = (decimal) 0.001;
-                            if (thisctl.Name.EndsWith("_P") || thisctl.Name.EndsWith("_I") ||
-                                thisctl.Name.EndsWith("_D")
-                                || thisctl.Name.EndsWith("_LOW") || thisctl.Name.EndsWith("_HIGH") || thisctl.Value == 0
-                                || thisctl.Value.ToString("0.###", new CultureInfo("en-US")).Contains("."))
-                            {
-                                thisctl.DecimalPlaces = 3;
-                            }
-                            else
-                            {
-                                thisctl.Increment = 1;
-                                thisctl.DecimalPlaces = 1;
-                            }
-
-                            if (thisctl.Name.EndsWith("_IMAX"))
-                            {
-                                thisctl.Maximum = 180;
-                                thisctl.Minimum = -180;
-                            }
-
-                            thisctl.Enabled = true;
-                            try
-                            {
-                                thisctl.Parent.Visible = true;
-                            }
-                            catch
-                            {
-                            }
-
-                            ThemeManager.ApplyThemeTo(thisctl);
-
-                            thisctl.Validated += EEPROM_View_float_TextChanged;
-                        }
-                        else if (ctl.GetType() == typeof (ComboBox))
-                        {
-                            var thisctl = ((ComboBox) ctl);
-
-                            thisctl.SelectedIndex = (int) (float) MainV2.comPort.MAV.param[value];
-
-                            thisctl.Validated += ComboBox_Validated;
-
-                            ThemeManager.ApplyThemeTo(thisctl);
-                        }
-                    }
-                    catch
-                    {
-                    }
-                }
-                if (text.Length == 0)
-                {
-                    //Console.WriteLine(name + " not found");
-                }
-            }
         }
 
         private void ComboBox_Validated(object sender, EventArgs e)
@@ -280,7 +202,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private void BUT_writePIDS_Click(object sender, EventArgs e)
         {
-            var temp = (Hashtable) changes.Clone();
+            var temp = (Hashtable)changes.Clone();
 
             foreach (string value in temp.Keys)
             {
@@ -289,7 +211,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                     if ((float)changes[value] > (float)MainV2.comPort.MAV.param[value] * 2.0f)
                         if (
                             CustomMessageBox.Show(value + " has more than doubled the last input. Are you sure?",
-                                "Large Value", MessageBoxButtons.YesNo) == DialogResult.No)
+                                "Large Value", MessageBoxButtons.YesNo) == (int)DialogResult.No)
                         {
                             try
                             {
@@ -307,6 +229,12 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                             }
                             return;
                         }
+
+                    if (MainV2.comPort.BaseStream == null || !MainV2.comPort.BaseStream.IsOpen)
+                    {
+                        CustomMessageBox.Show("Your are not connected", Strings.ERROR);
+                        return;
+                    }
 
                     MainV2.comPort.setParam(value, (float)changes[value]);
 
@@ -342,7 +270,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             if (!MainV2.comPort.BaseStream.IsOpen)
                 return;
 
-            ((Control) sender).Enabled = false;
+            ((Control)sender).Enabled = false;
 
             try
             {
@@ -354,7 +282,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
 
 
-            ((Control) sender).Enabled = true;
+            ((Control)sender).Enabled = true;
 
             Activate();
         }
@@ -364,12 +292,12 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             if (!MainV2.comPort.BaseStream.IsOpen)
                 return;
 
-            ((Control) sender).Enabled = false;
+            ((Control)sender).Enabled = false;
 
 
             updateparam(this);
 
-            ((Control) sender).Enabled = true;
+            ((Control)sender).Enabled = true;
 
 
             Activate();
@@ -379,7 +307,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         {
             foreach (Control ctl in parentctl.Controls)
             {
-                if (typeof (NumericUpDown) == ctl.GetType() || typeof (ComboBox) == ctl.GetType())
+                if (typeof(NumericUpDown) == ctl.GetType() || typeof(ComboBox) == ctl.GetType())
                 {
                     try
                     {

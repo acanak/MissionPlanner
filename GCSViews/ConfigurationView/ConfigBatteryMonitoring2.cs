@@ -1,11 +1,11 @@
-﻿using System;
-using System.Windows.Forms;
-using MissionPlanner.Controls;
+﻿using MissionPlanner.Controls;
 using MissionPlanner.Utilities;
+using System;
+using System.Windows.Forms;
 
 namespace MissionPlanner.GCSViews.ConfigurationView
 {
-    public partial class ConfigBatteryMonitoring2 : UserControl, IActivate, IDeactivate
+    public partial class ConfigBatteryMonitoring2 : MyUserControl, IActivate, IDeactivate
     {
         private bool _startup;
 
@@ -27,15 +27,15 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             if (MainV2.comPort.MAV.param["BATT2_CAPACITY"] != null)
                 TXT_battcapacity.Text = MainV2.comPort.MAV.param["BATT2_CAPACITY"].ToString();
 
-            TXT_voltage.Text = MainV2.comPort.MAV.cs._battery_voltage2.ToString();
+            TXT_voltage.Text = MainV2.comPort.MAV.cs.battery_voltage2.ToString();
             TXT_measuredvoltage.Text = TXT_voltage.Text;
 
             // new
             if (MainV2.comPort.MAV.param["BATT2_VOLT_MULT"] != null)
                 TXT_divider.Text = MainV2.comPort.MAV.param["BATT2_VOLT_MULT"].ToString();
 
-            if (MainV2.comPort.MAV.param["BATT2_AMP_PERVOL"] != null)
-                TXT_ampspervolt.Text = MainV2.comPort.MAV.param["BATT2_AMP_PERVOL"].ToString();
+            if (MainV2.comPort.MAV.param[new[] { "BATT2_AMP_PERVLT", "BATT2_AMP_PERVOL" }] != null)
+                TXT_ampspervolt.Text = MainV2.comPort.MAV.param[new[] { "BATT2_AMP_PERVLT", "BATT2_AMP_PERVOL" }].ToString();
 
             if (Settings.Instance.GetBoolean("speechbatteryenabled") && Settings.Instance.GetBoolean("speechenable"))
             {
@@ -69,7 +69,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private void TXT_battcapacity_Validated(object sender, EventArgs e)
         {
-            if (_startup || ((TextBox) sender).Enabled == false)
+            if (_startup || ((TextBox)sender).Enabled == false)
                 return;
             try
             {
@@ -79,7 +79,17 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 }
                 else
                 {
-                    MainV2.comPort.setParam("BATT2_CAPACITY", float.Parse(TXT_battcapacity.Text));
+                    var capacity = DecimalInput.Parse(TXT_battcapacity.Text);
+                    // "5.000" meant as 5000 mAh reads as 5
+                    if (DecimalInput.LooksLikeThousands(TXT_battcapacity.Text) &&
+                        CustomMessageBox.Show(string.Format(Strings.BatteryCapacityAsDecimal, TXT_battcapacity.Text.Trim(), capacity),
+                            Strings.Warning, MessageBoxButtons.YesNo) == (int)DialogResult.No)
+                    {
+                        TXT_battcapacity.Text = MainV2.comPort.MAV.param["BATT2_CAPACITY"].ToString();
+                        return;
+                    }
+
+                    MainV2.comPort.setParam(MainV2.comPort.sysidcurrent, (byte)MainV2.comPort.compidcurrent, "BATT2_CAPACITY", capacity);
                 }
             }
             catch
@@ -90,16 +100,16 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private void TXT_measuredvoltage_Validated(object sender, EventArgs e)
         {
-            if (_startup || ((TextBox) sender).Enabled == false)
+            if (_startup || ((TextBox)sender).Enabled == false)
                 return;
             try
             {
-                var measuredvoltage = float.Parse(TXT_measuredvoltage.Text);
-                var voltage = float.Parse(TXT_voltage.Text);
-                var divider = float.Parse(TXT_divider.Text);
+                var measuredvoltage = DecimalInput.Parse(TXT_measuredvoltage.Text);
+                var voltage = DecimalInput.Parse(TXT_voltage.Text);
+                var divider = DecimalInput.Parse(TXT_divider.Text);
                 if (voltage == 0)
                     return;
-                var newDivider = (measuredvoltage*divider)/voltage;
+                var newDivider = (measuredvoltage * divider) / voltage;
                 TXT_divider.Text = newDivider.ToString();
             }
             catch
@@ -110,7 +120,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
             try
             {
-                MainV2.comPort.setParam(new[] {"BATT2_VOLT_MULT"}, float.Parse(TXT_divider.Text));
+                MainV2.comPort.setParam(new[] { "BATT2_VOLT_MULT" }, DecimalInput.Parse(TXT_divider.Text));
             }
             catch
             {
@@ -120,11 +130,11 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private void TXT_divider_Validated(object sender, EventArgs e)
         {
-            if (_startup || ((TextBox) sender).Enabled == false)
+            if (_startup || ((TextBox)sender).Enabled == false)
                 return;
             try
             {
-                MainV2.comPort.setParam(new[] {"BATT2_VOLT_MULT"}, float.Parse(TXT_divider.Text));
+                MainV2.comPort.setParam(new[] { "BATT2_VOLT_MULT" }, DecimalInput.Parse(TXT_divider.Text));
             }
             catch
             {
@@ -134,11 +144,11 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private void TXT_ampspervolt_Validated(object sender, EventArgs e)
         {
-            if (_startup || ((TextBox) sender).Enabled == false)
+            if (_startup || ((TextBox)sender).Enabled == false)
                 return;
             try
             {
-                MainV2.comPort.setParam(new[] {"BATT2_AMP_PERVOL"}, float.Parse(TXT_ampspervolt.Text));
+                MainV2.comPort.setParam(new[] { "BATT2_AMP_PERVLT", "BATT2_AMP_PERVOL" }, DecimalInput.Parse(TXT_ampspervolt.Text));
             }
             catch
             {
@@ -161,7 +171,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private void timer1_Tick(object sender, EventArgs e)
         {
-            TXT_voltage.Text = MainV2.comPort.MAV.cs._battery_voltage2.ToString();
+            TXT_voltage.Text = MainV2.comPort.MAV.cs.battery_voltage2.ToString();
             txt_current.Text = MainV2.comPort.MAV.cs.current2.ToString();
         }
 
@@ -171,11 +181,11 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 return;
 
             // enable the battery event
-            Settings.Instance["speechbatteryenabled"] = ((CheckBox) sender).Checked.ToString();
+            Settings.Instance["speechbatteryenabled"] = ((CheckBox)sender).Checked.ToString();
             // enable speech engine
             Settings.Instance["speechenable"] = true.ToString();
 
-            if (((CheckBox) sender).Checked)
+            if (((CheckBox)sender).Checked)
             {
                 var speechstring = "WARNING, Battery at {batv} Volt, {batp} percent";
                 if (Settings.Instance["speechbattery"] != null)
@@ -223,16 +233,16 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private void txt_meascurrent_Validated(object sender, EventArgs e)
         {
-            if (_startup || ((TextBox) sender).Enabled == false)
+            if (_startup || ((TextBox)sender).Enabled == false)
                 return;
             try
             {
-                var measuredcurrent = float.Parse(txt_meascurrent.Text);
-                var current = float.Parse(txt_current.Text);
-                var divider = float.Parse(TXT_ampspervolt.Text);
+                var measuredcurrent = DecimalInput.Parse(txt_meascurrent.Text);
+                var current = DecimalInput.Parse(txt_current.Text);
+                var divider = DecimalInput.Parse(TXT_ampspervolt.Text);
                 if (current == 0)
                     return;
-                var newDivider = (measuredcurrent*divider)/current;
+                var newDivider = (measuredcurrent * divider) / current;
                 TXT_ampspervolt.Text = newDivider.ToString();
             }
             catch
@@ -243,7 +253,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
             try
             {
-                MainV2.comPort.setParam(new[] {"BATT2_AMP_PERVOL"}, float.Parse(TXT_ampspervolt.Text));
+                MainV2.comPort.setParam(new[] { "BATT2_AMP_PERVLT", "BATT2_AMP_PERVOL" }, DecimalInput.Parse(TXT_ampspervolt.Text));
             }
             catch
             {

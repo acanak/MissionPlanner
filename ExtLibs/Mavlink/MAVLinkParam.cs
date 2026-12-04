@@ -1,20 +1,39 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System.Runtime.Serialization;
 
 public partial class MAVLink
 {
     public class MAVLinkParam
     {
+        private string _name;
+
+        /// <summary>
+        /// counts the renames of params that already had a name, MAVLinkParamList looks params up by name
+        /// </summary>
+        internal static int NameChanges;
+
         /// <summary>
         /// Paramater name
         /// </summary>
-        public string Name { get; set; }
+        public string Name
+        {
+            get { return _name; }
+            set
+            {
+                if (_name != null && _name != value)
+                    System.Threading.Interlocked.Increment(ref NameChanges);
+                _name = value;
+            }
+        }
+
+        /// <summary>
+        /// Over the wire storage format
+        /// </summary>
+        public MAV_PARAM_TYPE Type { get; set; }
+
         /// <summary>
         /// Value of paramter as a double
         /// </summary>
-
         public double Value
         {
             get
@@ -26,16 +45,17 @@ public partial class MAVLink
                 SetValue(value);
             }
         }
-        /// <summary>
-        /// Over the wire storage format
-        /// </summary>
-        public MAV_PARAM_TYPE Type { get; set; }
 
-        private MAV_PARAM_TYPE _typeap = MAV_PARAM_TYPE.ENUM_END;
+        /// <summary>
+        /// Default value of parameter as a double, readonly, NaN if not available
+        /// </summary>
+        public readonly double? default_value = null;
+
+        private MAV_PARAM_TYPE _typeap = 0;
         public MAV_PARAM_TYPE TypeAP {
             get 
             { 
-                if (_typeap != MAV_PARAM_TYPE.ENUM_END) 
+                if (_typeap != 0) 
                     return _typeap;
                 return Type;
             }
@@ -52,10 +72,12 @@ public partial class MAVLink
         short int16_value { get { return BitConverter.ToInt16(data, 0); } }
         UInt32 uint32_value { get { return BitConverter.ToUInt32(data, 0); } }
         Int32 int32_value { get { return BitConverter.ToInt32(data, 0); } }
+        [IgnoreDataMember]
         public float float_value { get { return BitConverter.ToSingle(data, 0); } }
 
         byte[] _data = new byte[4];
 
+        [IgnoreDataMember]
         public byte[] data
         {
             get { return _data; }
@@ -66,17 +88,22 @@ public partial class MAVLink
             }
         }
 
+        private MAVLinkParam()
+        {
+        }
+
         /// <summary>
         /// used as a generic input to type the input data
         /// </summary>
         /// <param name="name"></param>
         /// <param name="value"></param>
-        /// <param name="type"></param>
-        public MAVLinkParam(string name, double value, MAV_PARAM_TYPE type)
+        /// <param name="wiretype"></param>
+        public MAVLinkParam(string name, double value, MAV_PARAM_TYPE wiretype, double? _default_value = null)
         {
             Name = name;
-            Type = type;
+            Type = wiretype;
             Value = value;
+            default_value = _default_value;
         }
 
         /// <summary>
@@ -84,14 +111,15 @@ public partial class MAVLink
         /// </summary>
         /// <param name="name"></param>
         /// <param name="inputwire"></param>
-        /// <param name="type"></param>
+        /// <param name="wiretype"></param>
         /// <param name="typeap"></param>
-        public MAVLinkParam(string name, byte[] inputwire, MAV_PARAM_TYPE type, MAV_PARAM_TYPE typeap)
+        public MAVLinkParam(string name, byte[] inputwire, MAV_PARAM_TYPE wiretype, MAV_PARAM_TYPE typeap, double? _default_value = null)
         {
             Name = name;
-            Type = type;
+            Type = wiretype;
             TypeAP = typeap;
             Array.Copy(inputwire, _data, 4);
+            default_value = _default_value;
         }
 
         public double GetValue()
@@ -111,10 +139,27 @@ public partial class MAVLink
                 case MAV_PARAM_TYPE.INT32:
                     return (double)int32_value;
                 case MAV_PARAM_TYPE.REAL32:
-                    return (double)float_value;
+                    /*
+item.float_value
+0.8
+(double)item.float_value
+0.800000011920929
+ */
+                    return RoundToSignificantDigits(float_value, 7);
             }
 
             throw new FormatException("invalid type");
+        }
+
+        private double RoundToSignificantDigits(double d, int digits)
+        {
+            if (d == 0 || double.IsNaN(d) || double.IsInfinity(d))
+                return d;
+
+            // the double nearest the decimal: scaling back by a power of ten is inexact, 14 came back
+            // as 14.000000000000002
+            return double.Parse(d.ToString("G" + digits, System.Globalization.CultureInfo.InvariantCulture),
+                System.Globalization.CultureInfo.InvariantCulture);
         }
 
         public void SetValue(double input)
@@ -126,8 +171,8 @@ public partial class MAVLink
                     Array.Resize(ref _data, 4);
                     break;
                 case MAV_PARAM_TYPE.INT8:
-                    data = BitConverter.GetBytes((sbyte)input);
-                    Array.Resize(ref _data, 4);
+                    // there is no GetBytes(sbyte), GetBytes(short) would sign extend into the second byte
+                    data = new byte[] { unchecked((byte)(sbyte)input) };
                     break;
                 case MAV_PARAM_TYPE.UINT16:
                     data = BitConverter.GetBytes((ushort)input);
@@ -194,6 +239,15 @@ public partial class MAVLink
             if (Type == MAV_PARAM_TYPE.REAL32)
                 return ((float)this).ToString();
             return Value.ToString();
+        }
+
+        public string default_value_to_string()
+        {
+            if (!default_value.HasValue)
+                return "NaN";
+            if (Type == MAV_PARAM_TYPE.REAL32)
+                return ((float)default_value).ToString();
+            return default_value.ToString();
         }
     }
 }
