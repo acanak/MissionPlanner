@@ -3283,18 +3283,22 @@ namespace MissionPlanner.GCSViews
             }
         }
 
-        /// <summary>The artificial horizon in pastel colours: a pale sky over a pale ground, drawn on in dark ink</summary>
+        /// <summary>
+        /// The artificial horizon in the colours it has always had: a blue sky
+        /// over a green ground, with light letters edged in black. Pale colours
+        /// with dark letters were tried and were hard to read.
+        /// </summary>
         public static void PastelHorizon()
         {
             if (myhud == null)
             {
                 return;
             }
-            myhud.groundColor1 = HairlineInk.GroundTop;
-            myhud.groundColor2 = HairlineInk.GroundBottom;
-            myhud.skyColor1 = HairlineInk.SkyTop;
-            myhud.skyColor2 = HairlineInk.SkyBottom;
-            myhud.hudcolor = HairlineInk.HorizonInk;
+            myhud.groundColor1 = ThemeManager.HudGroundTop;
+            myhud.groundColor2 = ThemeManager.HudGroundBot;
+            myhud.skyColor1 = ThemeManager.HudSkyTop;
+            myhud.skyColor2 = ThemeManager.HudSkyBot;
+            myhud.hudcolor = ThemeManager.HudText;
         }
 
         private void groundColorToolStripMenuItem_Click(object sender, EventArgs e)
@@ -3302,14 +3306,14 @@ namespace MissionPlanner.GCSViews
             if (groundColorToolStripMenuItem.Checked)
             {
                 // brown
-                hud1.groundColor1 = HairlineInk.EarthTop;
-                hud1.groundColor2 = HairlineInk.EarthBottom;
+                hud1.groundColor1 = Color.FromArgb(147, 78, 1);
+                hud1.groundColor2 = Color.FromArgb(60, 33, 4);
             }
             else
             {
                 // green
-                hud1.groundColor1 = HairlineInk.GroundTop;
-                hud1.groundColor2 = HairlineInk.GroundBottom;
+                hud1.groundColor1 = Color.FromArgb(0x9b, 0xb8, 0x24);
+                hud1.groundColor2 = Color.FromArgb(0x41, 0x4f, 0x07);
             }
 
             Settings.config["groundColorToolStripMenuItem"] = groundColorToolStripMenuItem.Checked.ToString();
