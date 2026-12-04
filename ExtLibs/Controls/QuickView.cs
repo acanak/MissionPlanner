@@ -73,16 +73,25 @@ namespace MissionPlanner.Controls
         private void OnPaintSurface(object sender, SKPaintSurfaceEventArgs e2)
         {
             var e = new SkiaGraphics(e2.Surface);
-            e2.Surface.Canvas.Clear();
+            // hairline look: the name small and quiet above, the number in its colour, thin lines between the cells
+            e2.Surface.Canvas.Clear(new SkiaSharp.SKColor(HairlineInk.Ground.R, HairlineInk.Ground.G, HairlineInk.Ground.B));
             int y = 0;
             {
-                Size extent = e.MeasureString(desc, this.Font).ToSize();
+                var small = new Font(this.Font.FontFamily, 8f, FontStyle.Regular);
+
+                Size extent = e.MeasureString(desc, small).ToSize();
 
                 var mid = extent.Width / 2;
 
-                e.DrawString(desc, this.Font, new SolidBrush(this.ForeColor), this.Width / 2 - mid, 5);
+                e.DrawString(desc, small, new SolidBrush(HairlineInk.Muted), this.Width / 2 - mid, 8);
 
-                y = extent.Height;
+                y = extent.Height + 8;
+
+                using (var line = new Pen(HairlineInk.Line, 1))
+                {
+                    e.DrawLine(line, 0, this.Height - 1, this.Width, this.Height - 1);
+                    e.DrawLine(line, this.Width - 1, 0, this.Width - 1, this.Height);
+                }
             }
             //
             {

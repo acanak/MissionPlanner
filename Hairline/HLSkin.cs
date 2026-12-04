@@ -266,6 +266,17 @@ namespace MissionPlanner.Hairline
                 return;
             }
             Tabbed.Add(tabs, null);
+            // a tab control which fills its place has its names drawn in a row of our own above it
+            try
+            {
+                if (HLTabStrip.Attach(tabs))
+                {
+                    return;
+                }
+            }
+            catch (Exception)
+            {
+            }
             try
             {
                 var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
