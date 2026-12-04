@@ -1195,6 +1195,17 @@ namespace MissionPlanner
             MenuConfigTune.ForeColor = ThemeManager.TextColor;
             MenuConnect.ForeColor = ThemeManager.TextColor;
             MenuHelp.ForeColor = ThemeManager.TextColor;
+
+            StyleTopBar();
+        }
+
+        /// <summary>The top bar is drawn in the hairline look, whatever icons and colours were just set</summary>
+        private void StyleTopBar()
+        {
+            MissionPlanner.Hairline.HLMenuRenderer.Style(MainMenu, MenuConnect,
+                new ToolStripItem[]
+                    {MenuFlightData, MenuFlightPlanner, MenuInitConfig, MenuConfigTune, MenuSimulation, MenuHelp},
+                toolStripConnectionControl.ConnectionControl);
         }
 
         void adsb_UpdatePlanePosition(object sender, MissionPlanner.Utilities.adsb.PointLatLngAltHdg adsb)
@@ -4641,26 +4652,12 @@ namespace MissionPlanner
 
         private void MainMenu_ItemClicked(object sender, ToolStripItemClickedEventArgs e)
         {
-            foreach (ToolStripItem item in MainMenu.Items)
+            // the screen which is open gets the line under its name; the connect button is not a screen
+            if (e.ClickedItem != MenuConnect && e.ClickedItem != MenuArduPilot && e.ClickedItem is ToolStripButton)
             {
-                if (e.ClickedItem == item)
-                {
-                    item.BackColor = ThemeManager.ControlBGColor;
-                }
-                else
-                {
-                    try
-                    {
-                        item.BackColor = Color.Transparent;
-                        item.BackgroundImage = displayicons.bg; //.BackColor = Color.Black;
-                    }
-                    catch
-                    {
-                    }
-                }
+                MissionPlanner.Hairline.HLMenuRenderer.Selected = e.ClickedItem;
             }
-            //MainMenu.BackColor = Color.Black;
-            //MainMenu.BackgroundImage = MissionPlanner.Properties.Resources.bgdark;
+            MainMenu.Invalidate();
         }
 
         private void fullScreenToolStripMenuItem_Click(object sender, EventArgs e)

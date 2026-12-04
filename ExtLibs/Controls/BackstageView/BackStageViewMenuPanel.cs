@@ -22,22 +22,17 @@ namespace MissionPlanner.Controls.BackstageView
             AutoScroll = true;
         }
 
+        /// <summary>The ground of the hairline look, and one line down the right edge</summary>
         protected override void OnPaintBackground(PaintEventArgs pevent)
         {
-            base.OnPaintBackground(pevent);
-
-            var rc = new Rectangle(ClientSize.Width - GradientWidth, 0, GradientWidth, this.ClientSize.Height);
-
-            // prevent LinearGradientBrush exception on 0 height
-            if (rc.Height == 0 || rc.Width == 0)
-                return;
-
-            using (var brush = new LinearGradientBrush(rc, BackColor, GradColor, LinearGradientMode.Horizontal))
+            using (var ground = new SolidBrush(HairlineInk.Ground))
             {
-                pevent.Graphics.FillRectangle(brush, rc);
+                pevent.Graphics.FillRectangle(ground, ClientRectangle);
             }
-
-            pevent.Graphics.DrawLine(new Pen(PencilBorderColor), Width-1,0,Width-1,Height);
+            using (var line = new Pen(HairlineInk.Line))
+            {
+                pevent.Graphics.DrawLine(line, Width - 1, 0, Width - 1, Height);
+            }
         }
 
         protected override void OnResize(System.EventArgs eventargs)

@@ -19,15 +19,15 @@ namespace MissionPlanner.Hairline
     /// </summary>
     public static class HL
     {
-        public static readonly Color Ground = Color.FromArgb(11, 12, 14);
-        public static readonly Color Line = Color.FromArgb(38, 42, 48);
-        public static readonly Color Dim = Color.FromArgb(58, 63, 70);
-        public static readonly Color Mid = Color.FromArgb(163, 167, 174);
-        public static readonly Color Muted = Color.FromArgb(148, 153, 161);
-        public static readonly Color Text = Color.FromArgb(231, 232, 234);
-        public static readonly Color Bright = Color.FromArgb(243, 244, 245);
-        public static readonly Color Accent = Color.FromArgb(197, 240, 74);
-        public static readonly Color Amber = Color.FromArgb(242, 180, 80);
+        public static readonly Color Ground = MissionPlanner.Controls.HairlineInk.Ground;
+        public static readonly Color Line = MissionPlanner.Controls.HairlineInk.Line;
+        public static readonly Color Dim = MissionPlanner.Controls.HairlineInk.Dim;
+        public static readonly Color Mid = MissionPlanner.Controls.HairlineInk.Mid;
+        public static readonly Color Muted = MissionPlanner.Controls.HairlineInk.Muted;
+        public static readonly Color Text = MissionPlanner.Controls.HairlineInk.Text;
+        public static readonly Color Bright = MissionPlanner.Controls.HairlineInk.Bright;
+        public static readonly Color Accent = MissionPlanner.Controls.HairlineInk.Accent;
+        public static readonly Color Amber = MissionPlanner.Controls.HairlineInk.Amber;
 
         private static readonly Dictionary<string, Font> fonts = new Dictionary<string, Font>();
         private static Bitmap scratch;

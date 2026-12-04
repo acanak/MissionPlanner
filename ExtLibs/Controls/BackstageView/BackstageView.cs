@@ -29,7 +29,7 @@ namespace MissionPlanner.Controls.BackstageView
         private readonly BackstageViewCollection _items = new BackstageViewCollection();
         private BackstageViewPage _activePage;
 
-        private const int ButtonHeight = 30;
+        private const int ButtonHeight = 34;
 
         private List<BackstageViewPage> expanded = new List<BackstageViewPage>();
 
@@ -222,14 +222,9 @@ namespace MissionPlanner.Controls.BackstageView
             string label = page.LinkText;
             int heightextra = 0;
 
-            if (haschild)
-            {
-                label = ">> " + label;
-            }
             if (child)
             {
                 int count = label.Split('\n').Count();
-                label = "      " + label.Replace("\n", "\n      ");
                 heightextra = 15 * (count - 1);
             }
 
@@ -237,6 +232,9 @@ namespace MissionPlanner.Controls.BackstageView
                                 {
                                     Text = label,
                                     Tag = page,
+                                    IsParent = haschild,
+                                    IsChild = child,
+                                    IsExpanded = haschild && expanded.Contains(page),
                                     Top = ButtonTopPos,
                                     // Top = _items.TakeWhile(i => i != page).Sum(i => i.Spacing),
                                     Width = this.pnlMenu.Width,
@@ -304,6 +302,15 @@ namespace MissionPlanner.Controls.BackstageView
                             else
                             {
                                 expanded.Add((BackstageViewPage)page);
+                            }
+                        }
+
+                        // the chevron of the button follows what has just been opened or closed
+                        foreach (var button in pnlMenu.Controls.OfType<BackstageViewButton>())
+                        {
+                            if (button.Tag == page)
+                            {
+                                button.IsExpanded = children && expanded.Contains((BackstageViewPage)page);
                             }
                         }
 

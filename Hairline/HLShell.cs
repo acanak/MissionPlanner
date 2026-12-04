@@ -1,0 +1,150 @@
+﻿using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+
+namespace MissionPlanner.Hairline
+{
+    /// <summary>
+    /// The top bar in the hairline look: the names of the screens as plain
+    /// text, a line under the one which is open, and the connect button as an
+    /// outline with a dot which lights when the link is up.
+    /// </summary>
+    public class HLMenuRenderer : ToolStripRenderer
+    {
+        /// <summary>The screen which is open</summary>
+        public static ToolStripItem Selected;
+
+        /// <summary>The item which opens and closes the link</summary>
+        public static ToolStripItem Connect;
+
+        private static bool Connected()
+        {
+            try
+            {
+                return MainV2.comPort != null && MainV2.comPort.BaseStream != null && MainV2.comPort.BaseStream.IsOpen;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static string Shown(string text)
+        {
+            // the names come in capitals: shown with one capital, as the rest of the look writes
+            text = (text ?? "").Replace("&", "").Trim();
+            return text.Length < 2 ? text : text.Substring(0, 1).ToUpperInvariant() + text.Substring(1).ToLowerInvariant();
+        }
+
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            using (var ground = new SolidBrush(HL.Ground))
+            {
+                e.Graphics.FillRectangle(ground, e.AffectedBounds);
+            }
+            using (var line = new Pen(HL.Line))
+            {
+                e.Graphics.DrawLine(line, 0, e.ToolStrip.Height - 1, e.ToolStrip.Width, e.ToolStrip.Height - 1);
+            }
+        }
+
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+        }
+
+        protected override void OnRenderButtonBackground(ToolStripItemRenderEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            ToolStripItem item = e.Item;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var ground = new SolidBrush(HL.Ground))
+            {
+                g.FillRectangle(ground, 0, 0, item.Width, item.Height - 1);
+            }
+            if (item == Connect)
+            {
+                HL.RoundRect(g, Connected() ? HL.Accent : (item.Selected ? HL.Mid : HL.Dim), 1,
+                    new RectangleF(4.5f, 7.5f, item.Width - 10, item.Height - 17), 10);
+                HL.Dot(g, Connected() ? HL.Accent : HL.Dim, 20, (item.Height - 1) / 2f, 3.5f);
+            }
+            else if (item == Selected)
+            {
+                HL.Stroke(g, HL.Accent, 1.6f, 10, item.Height - 2.5f, item.Width - 10, item.Height - 2.5f);
+            }
+        }
+
+        protected override void OnRenderLabelBackground(ToolStripItemRenderEventArgs e)
+        {
+            using (var ground = new SolidBrush(HL.Ground))
+            {
+                e.Graphics.FillRectangle(ground, 0, 0, e.Item.Width, e.Item.Height - 1);
+            }
+        }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            ToolStripItem item = e.Item;
+            if (item.Owner is ToolStripDropDown)
+            {
+                // a menu which drops down keeps the look it has
+                base.OnRenderItemText(e);
+                return;
+            }
+            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+            bool connect = item == Connect;
+            Color ink = connect ? HL.Text : (item == Selected ? HL.Text : (item.Selected ? HL.Bright : HL.Muted));
+            var box = connect
+                ? new RectangleF(30, 0, item.Width - 38, item.Height - 1)
+                : new RectangleF(0, 0, item.Width, item.Height - 1);
+            HL.Text_(e.Graphics, Shown(e.Text), HL.Ui(9.5f), ink, box, connect ? StringAlignment.Near : StringAlignment.Center,
+                StringAlignment.Center);
+        }
+
+        /// <summary>
+        /// Puts the top bar into the hairline look. Called again whenever the
+        /// planner has put its icons and colours back.
+        /// </summary>
+        public static void Style(MenuStrip menu, ToolStripItem connect, ToolStripItem[] screens, Control connection)
+        {
+            try
+            {
+                Connect = connect;
+                if (!(menu.Renderer is HLMenuRenderer))
+                {
+                    menu.Renderer = new HLMenuRenderer();
+                }
+                menu.BackgroundImage = null;
+                menu.BackColor = HL.Ground;
+                menu.ForeColor = HL.Text;
+                menu.AutoSize = false;
+                menu.Height = 52;
+                menu.Padding = new Padding(8, 0, 8, 0);
+                foreach (ToolStripItem item in screens)
+                {
+                    item.DisplayStyle = ToolStripItemDisplayStyle.Text;
+                    item.BackgroundImage = null;
+                    item.BackColor = HL.Ground;
+                    item.AutoSize = false;
+                    item.Size = new Size((int) HL.Measure(Shown(item.Text), HL.Ui(9.5f), 400).Width + 30, 51);
+                }
+                connect.DisplayStyle = ToolStripItemDisplayStyle.Text;
+                connect.BackgroundImage = null;
+                connect.BackColor = HL.Ground;
+                connect.AutoSize = false;
+                connect.Size = new Size(132, 51);
+                if (connection != null)
+                {
+                    connection.BackgroundImage = null;
+                    connection.BackColor = HL.Ground;
+                    connection.ForeColor = HL.Text;
+                }
+                menu.Invalidate();
+            }
+            catch (Exception)
+            {
+                // the bar keeps the look it had
+            }
+        }
+    }
+}

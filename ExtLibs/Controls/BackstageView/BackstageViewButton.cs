@@ -59,66 +59,68 @@ namespace MissionPlanner.Controls.BackstageView
             base.OnResize(e);
         }
 
+        /// <summary>The page has pages under it, shown when it is opened</summary>
+        public bool IsParent;
+
+        /// <summary>The page is shown under another</summary>
+        public bool IsChild;
+
+        public bool IsExpanded;
+
+        private static readonly Font face = new Font("Segoe UI", 9f, FontStyle.Regular);
+
+        /// <summary>
+        /// Drawn in the hairline look: a dot and the name, a round outline
+        /// around the page which is open, a chevron on a page with pages
+        /// under it. The colours given by a theme are not used.
+        /// </summary>
         protected override void OnPaint(PaintEventArgs pevent)
         {
-            if (this.Parent != null)
+            Graphics g = pevent.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+            using (var ground = new SolidBrush(HairlineInk.Ground))
             {
-                ((BackStageViewMenuPanel)this.Parent).PaintBackground(pevent);
+                g.FillRectangle(ground, ClientRectangle);
+            }
+            using (var line = new Pen(HairlineInk.Line))
+            {
+                g.DrawLine(line, Width - 1, 0, Width - 1, Height);
             }
 
-           Graphics g = pevent.Graphics;
-
-            // Now the little 'arrow' thingy if we are selected and the selected bg grad
-           if (_isSelected)
-           {
-               //var rect1 = new Rectangle(0, 0, Width / 1, Height);
-               var rect2 = new Rectangle(0, 0, Width, Height);
-
-              // g.FillRectangle(new LinearGradientBrush(rect1, HighlightColor1, HighlightColor2, LinearGradientMode.Horizontal), rect1);
-               g.FillRectangle(new LinearGradientBrush(rect2, HighlightColor2, HighlightColor1, LinearGradientMode.Horizontal), rect2);
-
-               var butPen = new Pen(HighlightColor1);
-               g.DrawLine(butPen, 0, 0, Width, 0);
-               g.DrawLine(butPen, 0, Height - 1, Width, Height - 1);
-
-               var arrowBrush = new SolidBrush(this.ContentPageColor);
-
-               var midheight = Height / 2;
-               var arSize = 8;
-
-               var arrowPoints = new[]
-                                     {
-                                         new Point(Width, midheight + arSize),
-                                         new Point(Width - arSize, midheight),
-                                         new Point(Width, midheight - arSize)
-                                     };
-
-               g.DrawString(Text, new Font(FontFamily.GenericSansSerif, 10 * (100 / g.DpiX), FontStyle.Bold), new SolidBrush(SelectedTextColor), 5, 6);
-
-               var pencilBrush = new Pen(this.PencilBorderColor);
-
-               g.DrawLine(pencilBrush, Width - 1, 0, Width - 1, Height - 1);
-               g.FillPolygon(arrowBrush, arrowPoints); 
-
-               g.DrawPolygon(pencilBrush, arrowPoints);
-
-               
-           }
-           else
-           {
-               if (_isMouseOver)
-               {
-                   var brush = new SolidBrush(Color.FromArgb(10, 0xA0, 0xA0, 0xA0));
-
-                   g.FillRectangle(brush, this.ClientRectangle);
-
-                   var butPen = new Pen(PencilBorderColor);
-                   g.DrawLine(butPen, 0, 0, Width, 0);
-                   g.DrawLine(butPen, 0, Height - 1, Width, Height - 1);
-               }
-                
-                g.DrawString(Text, new Font(this.Font.FontFamily,10 * (100/g.DpiX), FontStyle.Bold), new SolidBrush(this.UnSelectedTextColor), 5, 6);
-           }
+            float mid = Height / 2f;
+            float indent = IsChild ? 28 : 16;
+            if (_isSelected)
+            {
+                HairlineInk.RoundRect(g, HairlineInk.Line, 1, new RectangleF(7.5f, 2.5f, Width - 17, Height - 5), 9);
+            }
+            if (IsParent)
+            {
+                // a chevron, pointing down once the page is opened
+                using (var pen = new Pen(_isSelected || _isMouseOver ? HairlineInk.Text : HairlineInk.Muted, 1.2f))
+                {
+                    if (IsExpanded)
+                    {
+                        g.DrawLines(pen, new[] {new PointF(indent - 4, mid - 2), new PointF(indent, mid + 2), new PointF(indent + 4, mid - 2)});
+                    }
+                    else
+                    {
+                        g.DrawLines(pen, new[] {new PointF(indent - 2, mid - 4), new PointF(indent + 2, mid), new PointF(indent - 2, mid + 4)});
+                    }
+                }
+            }
+            else
+            {
+                HairlineInk.Dot(g, _isSelected ? HairlineInk.Accent : HairlineInk.Dim, indent, mid, 3.5f, _isSelected);
+            }
+            Color ink = _isSelected ? HairlineInk.Text : (_isMouseOver ? HairlineInk.Bright : HairlineInk.Muted);
+            using (var brush = new SolidBrush(ink))
+            using (var format = new StringFormat())
+            {
+                format.LineAlignment = StringAlignment.Center;
+                format.Trimming = StringTrimming.EllipsisCharacter;
+                g.DrawString(Text, face, brush, new RectangleF(indent + 12, 0, Width - indent - 22, Height), format);
+            }
         }
 
 
