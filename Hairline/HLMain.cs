@@ -31,6 +31,54 @@ namespace MissionPlanner.Hairline
     }
 
     /// <summary>
+    /// A control of an earlier screen with a small name: above it, or at its
+    /// left when Side is set. The control keeps its own height.
+    /// </summary>
+    public class HLField : HLControl
+    {
+        private readonly Control inner;
+        public string Caption;
+        public bool Side;
+        public int CaptionWide = 64;
+
+        public HLField(string caption, Control inner, int width)
+        {
+            Caption = caption ?? "";
+            this.inner = inner;
+            Width = width;
+            inner.Dock = DockStyle.None;
+            inner.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            inner.Margin = Padding.Empty;
+            Controls.Add(inner);
+        }
+
+        public override int Measure(int width)
+        {
+            if (Side)
+            {
+                inner.SetBounds(CaptionWide, 0, Math.Max(20, width - CaptionWide), inner.Height);
+                return Math.Max(22, inner.Height);
+            }
+            inner.SetBounds(0, 16, width, inner.Height);
+            return 16 + inner.Height;
+        }
+
+        protected override void Draw(Graphics g)
+        {
+            if (Side)
+            {
+                HL.Text_(g, HL.Upper(Caption), HL.Mono(7.5f), HL.Muted, new RectangleF(0, 0, CaptionWide, Height), StringAlignment.Near,
+                    StringAlignment.Center);
+            }
+            else
+            {
+                HL.Text_(g, HL.Upper(Caption), HL.Mono(7.5f), HL.Muted, new RectangleF(0, 0, Width + 40, 14), StringAlignment.Near,
+                    StringAlignment.Near);
+            }
+        }
+    }
+
+    /// <summary>
     /// What the aircraft has said, the newest at the top: the time small at the
     /// left, the words beside it. Words of trouble are shown in amber.
     /// </summary>

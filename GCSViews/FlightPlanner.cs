@@ -71,6 +71,7 @@ namespace MissionPlanner.GCSViews
                 panelBASE.BackColor = MissionPlanner.Hairline.HL.Ground;
                 splitter1.BackColor = MissionPlanner.Hairline.HL.Line;
                 splitter2.BackColor = MissionPlanner.Hairline.HL.Line;
+                BuildHairlinePlan();
                 MissionPlanner.Hairline.HLSkin.Apply(panelWaypoints);
                 MissionPlanner.Hairline.HLSkin.Apply(panelAction);
             }
@@ -78,6 +79,150 @@ namespace MissionPlanner.GCSViews
             {
                 log.Error(ex);
             }
+        }
+
+        // The panel beside the map and the row above the list of commands hold
+        // the controls which were there, in a new order. What they do is unchanged.
+
+        private MissionPlanner.Hairline.HLHostPage planSide;
+        private MissionPlanner.Hairline.HLFlow planStrip;
+
+        private static Control PlanSized(Control control, int height)
+        {
+            control.Dock = DockStyle.None;
+            control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            control.Margin = Padding.Empty;
+            control.AutoSize = false;
+            control.MinimumSize = Size.Empty;
+            control.Height = height;
+            MissionPlanner.Hairline.HLSkin.Apply(control);
+            return control;
+        }
+
+        private static MissionPlanner.Hairline.HLFlow PlanRow(int cells, params Control[] controls)
+        {
+            var row = new MissionPlanner.Hairline.HLFlow();
+            row.EqualCells = cells;
+            foreach (Control control in controls)
+            {
+                row.Controls.Add(PlanSized(control, 32));
+            }
+            return row;
+        }
+
+        private MissionPlanner.Hairline.HLField PlanField(string caption, Control control, int width)
+        {
+            var field = new MissionPlanner.Hairline.HLField(caption, control, width);
+            planStrip.Controls.Add(field);
+            MissionPlanner.Hairline.HLSkin.Apply(control);
+            return field;
+        }
+
+        private void BuildHairlinePlan()
+        {
+            if (planSide != null)
+                return;
+
+            // ---- the row above the list of commands
+            planStrip = new MissionPlanner.Hairline.HLFlow();
+            planStrip.Gap = 14;
+            PlanField("WP yarıçapı", TXT_WPRad, 80);
+            PlanField("Loiter yarıçapı", TXT_loiterrad, 96);
+            PlanField("Varsayılan irtifa", TXT_DefaultAlt, 104);
+            PlanField("İrtifa türü", CMB_altmode, 120);
+            PlanField("İrtifa uyarısı", TXT_altwarn, 90);
+            PlanField("", CHK_verifyheight, 120);
+            PlanField("", CHK_splinedefault, 110);
+            PlanField("", chk_usemavftp, 90);
+            BUT_Add.AutoSize = false;
+            BUT_Add.Height = 24;
+            PlanField("", BUT_Add, 100);
+            BUT_verifyheight.AutoSize = false;
+            BUT_verifyheight.Height = 24;
+            PlanField("", BUT_verifyheight, 130);
+            foreach (Control name in new Control[] {LBL_WPRad, label5, LBL_defalutalt, label17})
+            {
+                name.Visible = false;
+            }
+            panelWaypoints.Controls.Add(planStrip);
+            Commands.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            panelWaypoints.Resize += delegate { LayPlanStrip(); };
+            LayPlanStrip();
+
+            // ---- the panel beside the map
+            planSide = new MissionPlanner.Hairline.HLHostPage();
+            planSide.Bare = true;
+            planSide.Content = BuildPlanSide;
+            planSide.Dock = DockStyle.Fill;
+            panelAction.Controls.Add(planSide);
+            planSide.BringToFront();
+            // only once: the page takes the controls into itself
+            planSide.Activate();
+            flowLayoutPanel1.Visible = false;
+            if (panelAction.Dock == DockStyle.Right)
+                panelAction.Width = 250;
+            planSide.Later();
+            progressBarInjectCustomMap.VisibleChanged += delegate { planSide.Later(); };
+            panelAction.VisibleChanged += delegate { planSide.Later(); };
+        }
+
+        private void LayPlanStrip()
+        {
+            // folded away: only its button shows
+            if (planStrip == null || panelWaypoints.Height <= but_mincommands.Height + 4)
+                return;
+            int width = Math.Max(200, panelWaypoints.Width - 16 - but_mincommands.Width - 8);
+            int height = planStrip.Measure(width);
+            planStrip.SetBounds(8, 6, width, height);
+            Commands.SetBounds(3, height + 14, Math.Max(10, panelWaypoints.Width - 6),
+                Math.Max(0, panelWaypoints.Height - height - 17));
+        }
+
+        private void BuildPlanSide(MissionPlanner.Hairline.HLStack page)
+        {
+            page.Gap = 12;
+
+            var mission = new MissionPlanner.Hairline.HLPlate("Görev");
+            page.Controls.Add(mission);
+            mission.Controls.Add(PlanRow(2, BUT_read, BUT_write));
+            mission.Controls.Add(PlanRow(1, but_writewpfast));
+            mission.Controls.Add(PlanRow(2, BUT_loadwpfile, BUT_saveWPFile));
+            mission.Controls.Add(PlanSized(lbl_wpfile, 16));
+
+            var map = new MissionPlanner.Hairline.HLPlate("Harita");
+            page.Controls.Add(map);
+            var kind = new MissionPlanner.Hairline.HLComboMirror(comboBoxMapType);
+            kind.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            kind.Height = 32;
+            map.Controls.Add(kind);
+            map.Controls.Add(PlanSized(chk_grid, 22));
+            map.Controls.Add(PlanSized(lnk_kml, 18));
+            map.Controls.Add(PlanRow(1, BUT_InjectCustomMap));
+            progressBarInjectCustomMap.Dock = DockStyle.None;
+            progressBarInjectCustomMap.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            progressBarInjectCustomMap.Height = 8;
+            map.Controls.Add(progressBarInjectCustomMap);
+            map.Controls.Add(PlanSized(lbl_status, 16));
+
+            var home = new MissionPlanner.Hairline.HLPlate("Ev konumu");
+            page.Controls.Add(home);
+            var names = new[] {"Enlem", "Boylam", "Yükseklik"};
+            var boxes = new Control[] {TXT_homelat, TXT_homelng, TXT_homealt};
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                var field = new MissionPlanner.Hairline.HLField(names[i], boxes[i], 200);
+                field.Side = true;
+                field.CaptionWide = 76;
+                home.Controls.Add(field);
+                MissionPlanner.Hairline.HLSkin.Apply(boxes[i]);
+            }
+
+            var pointer = new MissionPlanner.Hairline.HLPlate("İmleç");
+            page.Controls.Add(pointer);
+            coords1.Dock = DockStyle.None;
+            coords1.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            pointer.Controls.Add(coords1);
+            MissionPlanner.Hairline.HLSkin.Apply(coords1);
         }
 
         public FlightPlanner()
