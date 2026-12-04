@@ -206,7 +206,7 @@ namespace MissionPlanner.GCSViews
             if (MainV2.DisplayConfiguration.displayCompassConfiguration)
             {
                 if (MainV2.comPort.MAV.param.ContainsKey("COMPASS_PRIO1_ID"))
-                    AddBackstageViewPage(typeof(ConfigHWCompass2), rm.GetString("backstageViewPagecompass.Text"),
+                    AddBackstageViewPage(typeof(ConfigCompassHL), rm.GetString("backstageViewPagecompass.Text"),
                         isConnected && gotAllParams, mand);
                 else
                     AddBackstageViewPage(typeof(ConfigHWCompass), rm.GetString("backstageViewPagecompass.Text"),

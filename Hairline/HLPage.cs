@@ -386,6 +386,33 @@ namespace MissionPlanner.Hairline
             return toggle;
         }
 
+        /// <summary>A switch for a parameter which takes a value of its own when on, and 0 when off</summary>
+        protected HLToggle FlagValue(Control parent, string label, string param, double on)
+        {
+            var toggle = new HLToggle(label, param);
+            Entry entry = Add(param);
+            entry.Read = delegate { return toggle.Checked ? on : 0; };
+            entry.Show = delegate(double value) { toggle.Checked = value > 0.5; };
+            entry.Mark = delegate(bool changed) { toggle.Changed = changed; };
+            entry.Enable = delegate(bool present) { toggle.Enabled = present; };
+            toggle.CheckedChanged += delegate { Edited(entry); };
+            parent.Controls.Add(toggle);
+            return toggle;
+        }
+
+        /// <summary>The first of the names the aircraft has: a parameter may have been renamed between firmware versions</summary>
+        protected static string Named(params string[] names)
+        {
+            foreach (string name in names)
+            {
+                if (HasParam(name))
+                {
+                    return name;
+                }
+            }
+            return names[0];
+        }
+
         /// <summary>A switch without a label, for a table</summary>
         protected HLToggle FlagCell(string param)
         {

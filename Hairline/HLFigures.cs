@@ -502,6 +502,49 @@ namespace MissionPlanner.Hairline
         }
     }
 
+    /// <summary>How far something has got: a name, a line which fills, and a few words on its state</summary>
+    public class HLProgress : HLControl
+    {
+        private int percent;
+        private string state = "";
+        private Color tone = HL.Accent;
+
+        public HLProgress(string name)
+        {
+            Text = name;
+        }
+
+        public override int Measure(int width)
+        {
+            return 38;
+        }
+
+        public void Show(int percent, string state, Color tone)
+        {
+            percent = Math.Max(0, Math.Min(100, percent));
+            if (percent != this.percent || state != this.state || tone != this.tone)
+            {
+                this.percent = percent;
+                this.state = state;
+                this.tone = tone;
+                Invalidate();
+            }
+        }
+
+        protected override void Draw(Graphics g)
+        {
+            HL.Stroke(g, HL.Line, 1, 0, 0.5f, Width, 0.5f);
+            float mid = Height / 2f, left = Math.Min(150, Width * 0.25f), right = Width - Math.Min(260, Width * 0.4f);
+            HL.Text_(g, Text, HL.Ui(9), HL.Text, new RectangleF(0, 0, left - 8, Height), StringAlignment.Near, StringAlignment.Center);
+            HL.Stroke(g, HL.Dim, 1, left, mid, right, mid);
+            float x = left + (right - left) * percent / 100f;
+            HL.Stroke(g, tone, 1.6f, left, mid, x, mid);
+            HL.Ring(g, tone, x, mid, 4.5f);
+            HL.Text_(g, state, HL.Mono(8), HL.Muted, new RectangleF(right + 12, 0, Width - right - 12, Height), StringAlignment.Far,
+                StringAlignment.Center);
+        }
+    }
+
     /// <summary>A stick of the transmitter seen from above: where it is held, from -1 to 1 on each axis</summary>
     public class HLGimbal : HLControl
     {
