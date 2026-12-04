@@ -328,6 +328,18 @@ namespace MissionPlanner.Utilities
             var skinned = control as MissionPlanner.Hairline.IHLSkinned;
             if (skinned != null)
                 skinned.HairlineSkin();
+            else if (control is UserControl &&
+                     control.GetType().Namespace == "MissionPlanner.GCSViews.ConfigurationView")
+            {
+                // a setup or tuning page which still has its earlier controls
+                try
+                {
+                    MissionPlanner.Hairline.HLSkin.Apply(control);
+                }
+                catch (Exception)
+                {
+                }
+            }
         }
 
 

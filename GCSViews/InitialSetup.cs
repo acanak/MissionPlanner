@@ -13,8 +13,20 @@ using System.Windows.Forms;
 
 namespace MissionPlanner.GCSViews
 {
-    public partial class InitialSetup : MyUserControl, IActivate
+    public partial class InitialSetup : MyUserControl, IActivate, MissionPlanner.Hairline.IHLSkinned
     {
+        /// <summary>The pages which still have their earlier controls are shown in the hairline look</summary>
+        public void HairlineSkin()
+        {
+            try
+            {
+                MissionPlanner.Hairline.HLSkin.Apply(this);
+            }
+            catch (Exception)
+            {
+            }
+        }
+
         internal static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
         private static string lastpagename = "";
 

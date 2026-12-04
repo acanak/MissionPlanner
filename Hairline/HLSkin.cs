@@ -26,6 +26,12 @@ namespace MissionPlanner.Hairline
             {
                 return;
             }
+            // what is drawn in the hairline look already is left alone, with all that is in it
+            if (root is HLControl || root is GMap.NET.WindowsForms.GMapControl ||
+                root.GetType().IsDefined(typeof(MissionPlanner.Utilities.PreventThemingAttribute), true))
+            {
+                return;
+            }
             One(root);
             foreach (Control child in root.Controls)
             {
@@ -104,12 +110,30 @@ namespace MissionPlanner.Hairline
                 control.BackColor = HL.Line;
                 return;
             }
-            if (control is ProgressBar)
+            var group = control as GroupBox;
+            if (group != null)
             {
+                group.BackColor = HL.Ground;
+                group.ForeColor = HL.Muted;
+                group.FlatStyle = FlatStyle.Flat;
                 return;
             }
-            control.BackColor = HL.Ground;
-            control.ForeColor = HL.Text;
+            var radio = control as RadioButton;
+            if (radio != null)
+            {
+                radio.FlatStyle = FlatStyle.Flat;
+                radio.BackColor = HL.Ground;
+                radio.ForeColor = HL.Text;
+                return;
+            }
+            // only what holds other controls takes the ground; a control of a
+            // kind not known here keeps the colours it was given
+            if (control is Panel || control is UserControl || control is TabPage || control is TabControl ||
+                control is SplitContainer)
+            {
+                control.BackColor = HL.Ground;
+                control.ForeColor = HL.Text;
+            }
         }
 
         private static void Grid(DataGridView grid)
