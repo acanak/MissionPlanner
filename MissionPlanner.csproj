@@ -562,6 +562,24 @@
     <Compile Include="GCSViews\ConfigurationView\ConfigArduplane.Designer.cs">
       <DependentUpon>ConfigArduplane.cs</DependentUpon>
     </Compile>
+    <Compile Include="GCSViews\ConfigurationView\FbwxParamPage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="GCSViews\ConfigurationView\ConfigFBWX.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="GCSViews\ConfigurationView\ConfigFBWXEnvelope.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="GCSViews\ConfigurationView\ConfigFBWXThrustVector.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="GCSViews\ConfigurationView\ConfigPlaneProfiles.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="GCSViews\ConfigurationView\ConfigPlaneProfileEdit.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
     <Compile Include="GCSViews\ConfigurationView\ConfigArdurover.cs">
       <SubType>UserControl</SubType>
     </Compile>

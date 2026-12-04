@@ -60,6 +60,19 @@ namespace MissionPlanner.GCSViews
                     if (MainV2.comPort.MAV.cs.firmware == MainV2.Firmwares.ArduPlane)
                     {
                         start = AddBackstageViewPage(typeof( ConfigArduplane), Strings.BasicTuning);
+
+                        // FBWX mode and flight profiles, shown when the firmware has them
+                        if (MainV2.comPort.MAV.param.ContainsKey("FBWX_RLL_RATE"))
+                        {
+                            AddBackstageViewPage(typeof (ConfigFBWX), "FBWX");
+                            AddBackstageViewPage(typeof (ConfigFBWXEnvelope), "FBWX Zarf");
+                            AddBackstageViewPage(typeof (ConfigFBWXThrustVector), "FBWX Nozzle");
+                        }
+                        if (MainV2.comPort.MAV.param.ContainsKey("PRF_ENABLE"))
+                        {
+                            AddBackstageViewPage(typeof (ConfigPlaneProfiles), "Profiller");
+                            AddBackstageViewPage(typeof (ConfigPlaneProfileEdit), "Profil Düzenle");
+                        }
                     }
 
                     if (MainV2.comPort.MAV.cs.firmware == MainV2.Firmwares.ArduRover)
