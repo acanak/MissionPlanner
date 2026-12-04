@@ -162,7 +162,10 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 int height = 0;
                 foreach (Control item in stack.Controls)
                 {
+                    // a note which wraps reports the height of one line as its
+                    // preferred size on some platforms, its real size is right
                     Size size = item.GetPreferredSize(Size.Empty);
+                    size = new Size(Math.Max(size.Width, item.Width), Math.Max(size.Height, item.Height));
                     width = Math.Max(width, size.Width + item.Margin.Horizontal);
                     height += size.Height + item.Margin.Vertical;
                 }
