@@ -20,6 +20,22 @@ namespace MissionPlanner.Controls
         public static readonly Color Accent = Color.FromArgb(197, 240, 74);
         public static readonly Color Amber = Color.FromArgb(242, 180, 80);
 
+        // the artificial horizon, in pastel: a pale sky over a pale ground, drawn on in dark ink
+        public static readonly Color SkyTop = Color.FromArgb(169, 200, 230);
+        public static readonly Color SkyBottom = Color.FromArgb(197, 220, 240);
+        public static readonly Color GroundTop = Color.FromArgb(181, 207, 156);
+        public static readonly Color GroundBottom = Color.FromArgb(157, 187, 134);
+        public static readonly Color EarthTop = Color.FromArgb(214, 186, 150);
+        public static readonly Color EarthBottom = Color.FromArgb(190, 160, 124);
+        public static readonly Color HorizonInk = Color.FromArgb(28, 38, 48);
+
+        /// <summary>The six colours of the quick values: lavender, peach, rose, mint, butter, aqua</summary>
+        public static readonly Color[] Pastel =
+        {
+            Color.FromArgb(201, 184, 240), Color.FromArgb(243, 199, 160), Color.FromArgb(240, 174, 180),
+            Color.FromArgb(169, 224, 184), Color.FromArgb(236, 226, 160), Color.FromArgb(165, 219, 230)
+        };
+
         /// <summary>The outline of a rectangle with round corners, from arcs and lines</summary>
         public static void RoundRect(Graphics g, Color color, float width, RectangleF r, float radius)
         {
